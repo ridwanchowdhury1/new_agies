@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+    <meta name="theme-color" content="#050914">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aegis — User Profile</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    .profile-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 640px) { .profile-grid { grid-template-columns: 1fr; } }
+
+    .form-label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--text-3);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 7px;
+    }
+
+    .form-group { margin-bottom: 16px; }
+
+    .profile-display {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      min-height: 180px;
+    }
+
+    .profile-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+
+    .profile-row:last-child { border-bottom: none; }
+    .profile-row .key { color: var(--text-3); }
+    .profile-row .val { font-weight: 500; text-align: right; max-width: 60%; }
+  </style>
+  </head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo"><i class="fa-solid fa-shield-halved"></i> Aegis</div>
+    <a href="dashboard.html" class="btn-nav"><i class="fa-solid fa-chevron-left"></i> Dashboard</a>
+  </nav>
+
+  <div class="page-header">
+    <h1><i class="fa-solid fa-user" style="color:var(--cyan)"></i> User Profile</h1>
+    <p>Your identity and emergency information.</p>
+  </div>
+
+  <div class="container">
+    <div class="profile-grid">
+
+      <div class="card">
+        <div class="section-label">Edit Profile</div>
+
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <input id="name" placeholder="Your full name">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Phone Number</label>
+          <input id="phone" type="tel" placeholder="+1 234 567 890">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <input id="email" type="email" placeholder="you@example.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Home Address</label>
+          <textarea id="address" placeholder="Street, City, Country"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Blood Group</label>
+          <input id="blood" placeholder="e.g. A+, O-, AB+">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Emergency Contact</label>
+          <input id="emergency" placeholder="Phone number">
+        </div>
+
+        <button class="btn btn-primary" style="width:100%" onclick="saveProfile()">
+          <i class="fa-solid fa-floppy-disk"></i> Save Profile
+        </button>
+      </div>
+
+      <div>
+        <div class="card" style="margin-bottom:14px;">
+          <div class="section-label">Stored Profile</div>
+          <div class="profile-display" id="output">
+            <div style="color:var(--text-3); font-size:0.85rem; text-align:center; padding-top:40px;">
+              <i class="fa-solid fa-user-circle" style="font-size:2rem; opacity:0.3; display:block; margin-bottom:8px;"></i>
+              No profile saved yet.
+            </div>
+          </div>
+        </div>
+        <div style="display:flex; gap:10px;">
+          <button class="btn btn-ghost" style="flex:1" onclick="loadProfile()">
+            <i class="fa-solid fa-rotate-right"></i> Load
+          </button>
+          <button class="btn btn-ghost" style="flex:1; color:var(--red); border-color:rgba(255,51,85,0.2);" onclick="clearProfile()">
+            <i class="fa-solid fa-trash"></i> Clear
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    function saveProfile() {
+      const p = {
+        name:      document.getElementById('name').value,
+        phone:     document.getElementById('phone').value,
+        email:     document.getElementById('email').value,
+        address:   document.getElementById('address').value,
+        blood:     document.getElementById('blood').value,
+        emergency: document.getElementById('emergency').value
+      };
+      localStorage.setItem('aegisProfile', JSON.stringify(p));
+      loadProfile();
+      showToast('Profile saved successfully.');
+    }
+
+    function loadProfile() {
+      const p = JSON.parse(localStorage.getItem('aegisProfile'));
+      const out = document.getElementById('output');
+      if (!p) { out.innerHTML = '<div style="color:var(--text-3); font-size:0.85rem; text-align:center; padding-top:40px;">No profile saved yet.</div>'; return; }
+
+      const rows = [
+        ['Name', p.name], ['Phone', p.phone], ['Email', p.email],
+        ['Address', p.address], ['Blood Group', p.blood], ['Emergency', p.emergency]
+      ].filter(r => r[1]);
+
+      out.innerHTML = rows.map(([k, v]) => `
+        <div class="profile-row"><span class="key">${k}</span><span class="val">${v}</span></div>`).join('');
+
+      // also populate form
+      ['name','phone','email','address','blood','emergency'].forEach(id => {
+        if (p[id]) document.getElementById(id).value = p[id];
+      });
+    }
+
+    function clearProfile() {
+      if (!confirm('Delete your profile? This cannot be undone.')) return;
+      localStorage.removeItem('aegisProfile');
+      document.getElementById('output').innerHTML = '<div style="color:var(--text-3); font-size:0.85rem; text-align:center; padding-top:40px;">Profile cleared.</div>';
+    }
+
+    function showToast(msg) {
+      const t = document.createElement('div');
+      t.textContent = msg;
+      Object.assign(t.style, { position:'fixed', bottom:'24px', left:'50%', transform:'translateX(-50%)', background:'var(--green)', color:'#050914', padding:'10px 22px', borderRadius:'8px', fontSize:'0.85rem', fontWeight:'600', zIndex:9999, animation:'fade-up 0.3s ease' });
+      document.body.appendChild(t);
+      setTimeout(() => t.remove(), 2500);
+    }
+
+    loadProfile();
+  </script>
+  <script src="aegis.js" defer></script>
+</body>
+</html>

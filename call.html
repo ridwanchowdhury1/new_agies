@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+    <meta name="theme-color" content="#050914">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aegis — Emergency Call</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    .call-center { display:flex; flex-direction:column; align-items:center; padding:36px 20px; gap:20px; }
+    .call-btn-wrap { position:relative; }
+    .call-btn-wrap::before, .call-btn-wrap::after {
+      content:''; position:absolute; inset:-14px; border-radius:50%;
+      border:2px solid rgba(255,51,85,.25); animation:sos-ring 2s ease-out infinite;
+    }
+    .call-btn-wrap::after { inset:-26px; animation-delay:.6s; }
+    .call-circle { width:170px;height:170px;border-radius:50%;background:var(--red);border:none;color:white;font-family:var(--font-display);font-size:1rem;font-weight:800;letter-spacing:.06em;cursor:pointer;box-shadow:0 0 60px rgba(255,51,85,.4);transition:transform .18s,box-shadow .18s;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;position:relative;z-index:1; }
+    .call-circle i { font-size:1.8rem; }
+    .call-circle:hover { transform:scale(1.05); box-shadow:0 0 90px rgba(255,51,85,.6); }
+    .call-circle:active { transform:scale(.97); }
+  </style>
+  </head>
+<body>
+  <nav class="navbar">
+    <div class="logo"><i class="fa-solid fa-shield-halved"></i> Aegis</div>
+    <a href="dashboard.html" class="btn-nav"><i class="fa-solid fa-chevron-left"></i> Dashboard</a>
+  </nav>
+  <div class="page-header">
+    <h1><i class="fa-solid fa-phone" style="color:var(--red)"></i> Emergency Call</h1>
+    <p>One tap to call emergency services and alert your trusted contacts.</p>
+  </div>
+  <div class="container">
+    <div class="call-center">
+      <div class="call-btn-wrap">
+        <button class="call-circle" onclick="callEmergency()">
+          <i class="fa-solid fa-phone"></i>
+          CALL NOW
+        </button>
+      </div>
+      <div id="statusWrap"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-label">Settings</div>
+      <div style="margin-bottom:12px;">
+        <label style="font-size:.8rem;color:var(--text-3);display:block;margin-bottom:6px;">Primary Emergency Number</label>
+        <div class="input-group">
+          <i class="fa-solid fa-phone"></i>
+          <input id="primary" placeholder="e.g. 999" type="tel">
+        </div>
+      </div>
+      <div style="margin-bottom:16px;">
+        <label style="font-size:.8rem;color:var(--text-3);display:block;margin-bottom:6px;">Backup Contact Number</label>
+        <div class="input-group">
+          <i class="fa-solid fa-user"></i>
+          <input id="backup" placeholder="Family / Guardian number" type="tel">
+        </div>
+      </div>
+      <button class="btn btn-success" onclick="saveNumbers()"><i class="fa-solid fa-floppy-disk"></i> Save Numbers</button>
+    </div>
+  </div>
+  <script>
+    window.onload = () => {
+      const p = localStorage.getItem('primaryNumber'), b = localStorage.getItem('backupNumber');
+      if (p) document.getElementById('primary').value = p;
+      if (b) document.getElementById('backup').value = b;
+    };
+
+    function saveNumbers() {
+      localStorage.setItem('primaryNumber', document.getElementById('primary').value || '999');
+      localStorage.setItem('backupNumber', document.getElementById('backup').value);
+      showStatus('<span class="badge badge-green"><span class="dot"></span> Numbers saved</span>');
+    }
+
+    function callEmergency() {
+      const primary = localStorage.getItem('primaryNumber') || '999';
+      const backup = localStorage.getItem('backupNumber');
+      if (navigator.vibrate) navigator.vibrate([300,200,300]);
+
+      navigator.geolocation.getCurrentPosition(pos => {
+        const link = `https://www.google.com/maps?q=${pos.coords.latitude},${pos.coords.longitude}`;
+        window.location.href = `tel:${primary}`;
+        if (backup) setTimeout(() => window.open(`sms:${backup}?body=🚨 Emergency call activated! Location: ${link}`), 1500);
+        showStatus(`<span class="badge badge-red"><span class="dot"></span> Calling ${primary}…</span>`);
+      }, () => {
+        window.location.href = `tel:${primary}`;
+        showStatus(`<span class="badge badge-red"><span class="dot"></span> Calling ${primary}…</span>`);
+      });
+    }
+
+    function showStatus(html) {
+      document.getElementById('statusWrap').innerHTML = html;
+    }
+  </script>
+  <script src="aegis.js" defer></script>
+</body>
+</html>

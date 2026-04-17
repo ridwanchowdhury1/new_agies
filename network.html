@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+    <meta name="theme-color" content="#050914">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aegis — Network Status</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    .net-icon { font-size:3.5rem; text-align:center; padding:28px 0 12px; transition:color .5s; }
+    .net-icon.online  { color:var(--green); }
+    .net-icon.offline { color:var(--red); }
+  </style>
+  </head>
+<body>
+  <nav class="navbar">
+    <div class="logo"><i class="fa-solid fa-shield-halved"></i> Aegis</div>
+    <a href="dashboard.html" class="btn-nav"><i class="fa-solid fa-chevron-left"></i> Dashboard</a>
+  </nav>
+  <div class="page-header">
+    <h1><i class="fa-solid fa-wifi" style="color:var(--cyan)"></i> Network Status Monitor</h1>
+    <p>Real-time connection health and SOS signal reliability check.</p>
+  </div>
+  <div class="container">
+    <button class="btn btn-primary btn-lg" style="width:100%;margin-bottom:24px;" onclick="startMonitor()" id="startBtn">
+      <i class="fa-solid fa-play"></i> Start Monitoring
+    </button>
+
+    <div class="net-icon online" id="netIcon"><i class="fa-solid fa-wifi"></i></div>
+
+    <div class="grid-3" style="margin-bottom:20px;">
+      <div class="stat-card">
+        <div class="value" id="statusVal" style="font-size:1rem;color:var(--green)">--</div>
+        <div class="label">Status</div>
+      </div>
+      <div class="stat-card">
+        <div class="value" id="speedVal" style="font-size:1rem;">--</div>
+        <div class="label">Speed Type</div>
+      </div>
+      <div class="stat-card">
+        <div class="value" id="rttVal" style="font-size:1rem;">--</div>
+        <div class="label">RTT (ms)</div>
+      </div>
+    </div>
+
+    <div style="margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;">
+      <span class="section-label" style="margin:0">Signal Strength</span>
+      <span id="netBadge" class="badge badge-cyan"><span class="dot"></span> Unknown</span>
+    </div>
+    <div class="progress-bar" style="height:10px;margin-bottom:24px;">
+      <div class="progress-fill ok" id="sigBar" style="width:0%"></div>
+    </div>
+
+    <div class="section-label">Network Log</div>
+    <div id="logBox"></div>
+  </div>
+  <script>
+    let interval;
+
+    function startMonitor() {
+      document.getElementById('startBtn').innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Monitoring…';
+      document.getElementById('startBtn').disabled = true;
+      updateNetwork();
+      interval = setInterval(updateNetwork, 4000);
+    }
+
+    function updateNetwork() {
+      const online = navigator.onLine;
+      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      const speed = conn?.effectiveType || 'unknown';
+      const rtt   = conn?.rtt ?? '--';
+
+      document.getElementById('netIcon').className = 'net-icon ' + (online?'online':'offline');
+      document.getElementById('netIcon').innerHTML = `<i class="fa-solid fa-${online?'wifi':'wifi-slash'}"></i>`;
+      document.getElementById('statusVal').textContent = online ? 'ONLINE' : 'OFFLINE';
+      document.getElementById('statusVal').style.color = online ? 'var(--green)' : 'var(--red)';
+      document.getElementById('speedVal').textContent = speed;
+      document.getElementById('rttVal').textContent = rtt !== '--' ? rtt + 'ms' : '--';
+
+      const pct = {'4g':95,'3g':65,'2g':30,'slow-2g':10}[speed] || (online?50:0);
+      const bar = document.getElementById('sigBar');
+      bar.style.width = pct + '%';
+      bar.className = 'progress-fill ' + (pct>=70?'ok':pct>=40?'warn':'danger');
+
+      const badge = document.getElementById('netBadge');
+      if (!online) { badge.className='badge badge-red'; badge.innerHTML='<span class="dot"></span> Offline'; }
+      else if (pct<40) { badge.className='badge badge-amber'; badge.innerHTML='<span class="dot"></span> Weak'; }
+      else { badge.className='badge badge-green'; badge.innerHTML='<span class="dot"></span> Strong'; }
+
+      const entry = document.createElement('div');
+      entry.className = 'log-entry' + (!online?' danger':pct<40?' warn':' ok');
+      entry.innerHTML = `<div style="display:flex;justify-content:space-between;"><span style="font-size:.85rem;font-weight:500;">${online?'ONLINE':'OFFLINE'} — ${speed} — RTT: ${rtt}ms</span><span style="font-size:.75rem;color:var(--text-3);">${new Date().toLocaleTimeString()}</span></div>`;
+      const box = document.getElementById('logBox');
+      box.insertBefore(entry, box.firstChild);
+      while (box.children.length > 12) box.removeChild(box.lastChild);
+
+      if (!online && interval) alert('You are OFFLINE. SOS messages may not send!');
+    }
+  </script>
+  <script src="aegis.js" defer></script>
+</body>
+</html>

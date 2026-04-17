@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+    <meta name="theme-color" content="#050914">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aegis — Smart Safety Network</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script defer src="cursor.js"></script>
+  <style>
+    /* ── LANDING PAGE SPECIFIC ── */
+    .cursor-dot { transition: none; }
+
+    /* Hero background orbs */
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .orb-1 {
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(0,229,255,0.07) 0%, transparent 70%);
+      top: -200px; left: -150px;
+      animation: orb-drift 14s ease-in-out infinite alternate;
+    }
+
+    .orb-2 {
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(255,51,85,0.06) 0%, transparent 70%);
+      bottom: 100px; right: -100px;
+      animation: orb-drift 18s ease-in-out infinite alternate-reverse;
+    }
+
+    @keyframes orb-drift {
+      from { transform: translate(0, 0) scale(1); }
+      to   { transform: translate(30px, 40px) scale(1.05); }
+    }
+
+    /* HERO */
+    .hero {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 120px 20px 80px;
+    }
+
+    .hero-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      border-radius: 99px;
+      background: var(--cyan-dim);
+      border: 1px solid rgba(0,229,255,0.2);
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--cyan);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 28px;
+      animation: fade-up 0.5s ease both;
+    }
+
+    .hero-tag .dot {
+      width: 6px; height: 6px;
+      background: var(--cyan);
+      border-radius: 50%;
+      animation: pulse-dot 1.5s ease-in-out infinite;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.4rem, 7vw, 5rem);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.08;
+      max-width: 780px;
+      animation: fade-up 0.5s ease 0.1s both;
+    }
+
+    .hero h1 .accent {
+      color: var(--cyan);
+      position: relative;
+    }
+
+    .hero h1 .accent::after {
+      content: '';
+      position: absolute;
+      left: 0; bottom: -4px;
+      width: 100%; height: 2px;
+      background: linear-gradient(90deg, var(--cyan), transparent);
+    }
+
+    .hero-sub {
+      margin-top: 20px;
+      font-size: 1.1rem;
+      color: var(--text-2);
+      max-width: 520px;
+      line-height: 1.7;
+      font-weight: 300;
+      animation: fade-up 0.5s ease 0.2s both;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 14px;
+      margin-top: 36px;
+      flex-wrap: wrap;
+      justify-content: center;
+      animation: fade-up 0.5s ease 0.3s both;
+    }
+
+    .type-cursor::after {
+      content: '|';
+      animation: blink-cur 0.8s step-end infinite;
+      color: var(--cyan);
+      margin-left: 2px;
+    }
+
+    @keyframes blink-cur {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0; }
+    }
+
+    /* Stats strip */
+    .stats-strip {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      justify-content: center;
+      gap: 48px;
+      padding: 28px 40px;
+      background: var(--bg-1);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .stat-item {
+      text-align: center;
+    }
+
+    .stat-item .num {
+      font-family: var(--font-display);
+      font-size: 1.7rem;
+      font-weight: 800;
+      color: var(--cyan);
+      line-height: 1;
+    }
+
+    .stat-item .lbl {
+      font-size: 0.78rem;
+      color: var(--text-3);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-top: 4px;
+    }
+
+    /* FEATURES SECTION */
+    .features-section {
+      position: relative;
+      z-index: 1;
+      padding: 80px 40px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .section-eyebrow {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--cyan);
+      margin-bottom: 12px;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      margin-top: 40px;
+    }
+
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      transition: var(--transition);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .feature-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(0,229,255,0.3), transparent);
+      opacity: 0;
+      transition: var(--transition);
+    }
+
+    .feature-card:hover {
+      background: var(--surface-2);
+      border-color: var(--border-2);
+      transform: translateY(-4px);
+    }
+
+    .feature-card:hover::before { opacity: 1; }
+
+    .feature-icon {
+      width: 44px; height: 44px;
+      background: var(--cyan-dim);
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--cyan);
+      font-size: 1rem;
+      margin-bottom: 18px;
+    }
+
+    .feature-card h3 {
+      font-size: 1rem;
+      margin-bottom: 8px;
+    }
+
+    .feature-card p {
+      font-size: 0.85rem;
+      line-height: 1.6;
+    }
+
+    /* CTA Section */
+    .cta-section {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 80px 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    .cta-section h2 { margin-bottom: 12px; }
+
+    .cta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      max-width: 700px;
+      margin: 40px auto 0;
+    }
+
+    .cta-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      text-align: center;
+      text-decoration: none;
+      color: var(--text);
+      transition: var(--transition);
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .cta-card i {
+      display: block;
+      font-size: 1.4rem;
+      color: var(--cyan);
+      margin-bottom: 10px;
+    }
+
+    .cta-card:hover {
+      background: var(--surface-2);
+      border-color: var(--border-2);
+      transform: translateY(-3px);
+      color: var(--cyan);
+    }
+
+    @media (max-width: 600px) {
+      .stats-strip { gap: 24px; }
+      .features-section { padding: 50px 16px; }
+      .hero h1 { font-size: 2.2rem; }
+    }
+  </style>
+  </head>
+<body>
+
+  <div class="cursor-dot"></div>
+  <div class="cursor-outline"></div>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="logo">
+      <i class="fa-solid fa-shield-halved"></i> Aegis
+    </div>
+    <div class="nav-links">
+      <a href="signup.html" class="btn-nav primary-nav">Get Started</a>
+      <a href="login.html" class="btn-nav outline">Login</a>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-tag"><span class="dot"></span> System Active & Monitoring</div>
+    <h1>Protection built for<br><span class="accent" id="type">the real world</span></h1>
+    <p class="hero-sub">Aegis is an intelligent personal safety network — combining AI threat detection, live tracking, and instant SOS with a single tap.</p>
+    <div class="hero-actions">
+      <a href="signup.html" class="btn btn-primary btn-xl">Get Started Free</a>
+      <a href="login.html" class="btn btn-ghost btn-xl">Login to Dashboard</a>
+    </div>
+  </section>
+
+  <!-- Stats -->
+  <div class="stats-strip">
+    <div class="stat-item">
+      <div class="num">30+</div>
+      <div class="lbl">Safety Modules</div>
+    </div>
+    <div class="stat-item">
+      <div class="num">AI</div>
+      <div class="lbl">Threat Detection</div>
+    </div>
+    <div class="stat-item">
+      <div class="num">24/7</div>
+      <div class="lbl">Live Monitoring</div>
+    </div>
+    <div class="stat-item">
+      <div class="num">SOS</div>
+      <div class="lbl">One-Tap Response</div>
+    </div>
+  </div>
+
+  <!-- Features -->
+  <section class="features-section">
+    <div class="section-eyebrow">Core Capabilities</div>
+    <h2>Everything you need,<br>exactly when you need it.</h2>
+
+    <div class="features-grid">
+      <div class="feature-card fade-up">
+        <div class="feature-icon"><i class="fa-solid fa-bell"></i></div>
+        <h3>Smart SOS</h3>
+        <p>One tap activates emergency alerts with live location shared instantly to your trusted network.</p>
+      </div>
+      <div class="feature-card fade-up fade-up-2">
+        <div class="feature-icon"><i class="fa-solid fa-location-dot"></i></div>
+        <h3>Live Tracking</h3>
+        <p>Real-time GPS tracking with geofencing alerts when you or a loved one leaves a safe zone.</p>
+      </div>
+      <div class="feature-card fade-up fade-up-3">
+        <div class="feature-icon"><i class="fa-solid fa-brain"></i></div>
+        <h3>AI Detection</h3>
+        <p>Behavioral signal analysis detects stress, unusual movement, and danger patterns automatically.</p>
+      </div>
+      <div class="feature-card fade-up fade-up-4">
+        <div class="feature-icon"><i class="fa-solid fa-users"></i></div>
+        <h3>Guardian Network</h3>
+        <p>Community-based emergency support. Nearby trusted contacts receive your SOS in real time.</p>
+      </div>
+      <div class="feature-card fade-up">
+        <div class="feature-icon"><i class="fa-solid fa-satellite"></i></div>
+        <h3>Offline SOS</h3>
+        <p>Emergency alerts fire even with weak connectivity using our intelligent fallback system.</p>
+      </div>
+      <div class="feature-card fade-up fade-up-2">
+        <div class="feature-icon"><i class="fa-solid fa-microphone"></i></div>
+        <h3>Voice Trigger</h3>
+        <p>Hands-free emergency activation. Say "help" or "SOS" and Aegis responds immediately.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta-section">
+    <div class="section-eyebrow">Quick Access</div>
+    <h2>Jump straight in.</h2>
+    <p style="margin-top:10px;">Log in or create an account to access the full Aegis control center.</p>
+    <div class="cta-grid">
+      <a href="signup.html" class="cta-card">
+        <i class="fa-solid fa-user-plus"></i>Create Account
+      </a>
+      <a href="login.html" class="cta-card">
+        <i class="fa-solid fa-right-to-bracket"></i>Login
+      </a>
+      <a href="dashboard.html" class="cta-card">
+        <i class="fa-solid fa-gauge"></i>Dashboard
+      </a>
+    </div>
+  </section>
+
+  <footer>
+    <p>© 2026 Aegis — Built for safety. Designed for life.</p>
+  </footer>
+
+  <script>
+    // Typewriter
+    const texts = ["the real world.", "every situation.", "everyone you love.", "life's unknowns."];
+    let i = 0, j = 0, deleting = false;
+    const el = document.getElementById("type");
+
+    function type() {
+      const cur = texts[i];
+      el.textContent = cur.substring(0, j);
+      if (!deleting) {
+        j++;
+        if (j === cur.length + 1) { deleting = true; setTimeout(type, 1400); return; }
+      } else {
+        j--;
+        if (j === 0) { deleting = false; i = (i + 1) % texts.length; }
+      }
+      setTimeout(type, deleting ? 38 : 76);
+    }
+    type();
+  </script>
+  <script src="aegis.js" defer></script>
+</body>
+</html>

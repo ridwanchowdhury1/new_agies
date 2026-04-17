@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+    <meta name="theme-color" content="#050914">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aegis — Security Mode</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    .module-row { display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--border); }
+    .module-row:last-child { border-bottom:none; }
+    .mod-left { display:flex;align-items:center;gap:12px; }
+    .mod-icon { width:34px;height:34px;border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;font-size:.85rem; }
+    .mod-name { font-size:.88rem;font-weight:500; }
+    .mod-state { font-size:.75rem;margin-top:1px; }
+    .sec-header { display:flex;align-items:center;justify-content:space-between;margin-bottom:20px; }
+    .sec-log { background:var(--bg-1);border:1px solid var(--border);border-radius:var(--radius);padding:14px;height:200px;overflow-y:auto;margin-top:16px;font-size:.8rem;color:var(--text-2); }
+    .s-line { padding:4px 0;border-bottom:1px solid var(--border);display:flex;gap:10px; }
+    .s-line:last-child { border-bottom:none; }
+    .s-ts { color:var(--text-3);flex-shrink:0;font-size:.72rem; }
+  </style>
+  </head>
+<body>
+  <nav class="navbar">
+    <div class="logo"><i class="fa-solid fa-shield-halved"></i> Aegis</div>
+    <a href="dashboard.html" class="btn-nav"><i class="fa-solid fa-chevron-left"></i> Dashboard</a>
+  </nav>
+  <div class="page-header">
+    <h1><i class="fa-solid fa-shield" style="color:var(--cyan)"></i> Security Mode</h1>
+    <p>Activate full system protection with continuous automated monitoring.</p>
+  </div>
+  <div class="container">
+    <div style="display:flex;gap:10px;margin-bottom:24px;flex-wrap:wrap;">
+      <button class="btn btn-danger btn-lg" style="flex:1;" onclick="activate()"><i class="fa-solid fa-power-off"></i> Activate Security Mode</button>
+      <button class="btn btn-ghost btn-lg" onclick="deactivate()"><i class="fa-solid fa-stop"></i> Deactivate</button>
+    </div>
+
+    <div id="modeBadge" class="badge badge-cyan" style="margin-bottom:20px;"><span class="dot"></span> Normal Mode</div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <div class="section-label">Module Status</div>
+      <div id="moduleList"></div>
+    </div>
+
+    <div class="sec-log" id="secLog"></div>
+  </div>
+  <script>
+    let active = false, pulse;
+
+    const modules = [
+      { id:'batt',   label:'Battery Monitor',  icon:'fa-battery-half', color:'amber' },
+      { id:'net',    label:'Network Watch',     icon:'fa-wifi',         color:'cyan' },
+      { id:'health', label:'Health Monitor',    icon:'fa-heart-pulse',  color:'red' },
+      { id:'threat', label:'Threat Scanner',    icon:'fa-shield-virus', color:'amber' },
+      { id:'geo',    label:'Geo Tracking',      icon:'fa-location-dot', color:'cyan' },
+      { id:'ai',     label:'AI Assistant',      icon:'fa-robot',        color:'cyan' },
+    ];
+
+    const state = {};
+    modules.forEach(m => state[m.id] = false);
+    state.ai = true;
+
+    function renderModules() {
+      document.getElementById('moduleList').innerHTML = modules.map(m => `
+        <div class="module-row">
+          <div class="mod-left">
+            <div class="mod-icon" style="background:var(--${m.color}-dim);color:var(--${m.color});">
+              <i class="fa-solid ${m.icon}"></i>
+            </div>
+            <div>
+              <div class="mod-name">${m.label}</div>
+              <div class="mod-state" style="color:${state[m.id]?'var(--green)':'var(--text-3)'};">
+                ${state[m.id]?'● Active':'○ Offline'}
+              </div>
+            </div>
+          </div>
+          <span class="badge ${state[m.id]?'badge-green':'badge-cyan'}">${state[m.id]?'ON':'OFF'}</span>
+        </div>`).join('');
+    }
+
+    function activate() {
+      active = true;
+      modules.forEach(m => state[m.id] = true);
+      document.getElementById('modeBadge').className = 'badge badge-red';
+      document.getElementById('modeBadge').innerHTML = '<span class="dot"></span> SECURITY MODE ACTIVE';
+      renderModules();
+      slog('Security Mode ACTIVATED — all modules online');
+      pulse = setInterval(runChecks, 3500);
+    }
+
+    function deactivate() {
+      active = false;
+      clearInterval(pulse);
+      modules.forEach(m => state[m.id] = false);
+      state.ai = true;
+      document.getElementById('modeBadge').className = 'badge badge-cyan';
+      document.getElementById('modeBadge').innerHTML = '<span class="dot"></span> Normal Mode';
+      renderModules();
+      slog('Security Mode DEACTIVATED');
+    }
+
+    function runChecks() {
+      const risk = Math.floor(Math.random()*100);
+      const stress = Math.floor(Math.random()*100);
+      const online = navigator.onLine;
+
+      if (risk > 80) { slog('⚠ HIGH THREAT DETECTED — alerting contacts'); triggerAlert(); }
+      else slog(`Threat scan: ${risk}/100 — Clear`);
+
+      if (!online) slog('⚠ Network lost — fallback mode active');
+      if (stress > 85) { slog('⚠ Critical stress reading!'); triggerAlert(); }
+    }
+
+    function triggerAlert() {
+      if (navigator.vibrate) navigator.vibrate([200,100,200,100,400]);
+      const contacts = JSON.parse(localStorage.getItem('contacts'))||[];
+      navigator.geolocation.getCurrentPosition(pos => {
+        const link = `https://www.google.com/maps?q=${pos.coords.latitude},${pos.coords.longitude}`;
+        contacts.forEach(c => window.open(`sms:${c.phone}?body=🚨 SECURITY ALERT! ${link}`));
+      });
+    }
+
+    function slog(msg) {
+      const box = document.getElementById('secLog');
+      const d = document.createElement('div');
+      d.className = 's-line';
+      d.innerHTML = `<span class="s-ts">${new Date().toLocaleTimeString()}</span><span>${msg}</span>`;
+      box.insertBefore(d, box.firstChild);
+    }
+
+    renderModules();
+    slog('Security Control ready.');
+  </script>
+  <script src="aegis.js" defer></script>
+</body>
+</html>

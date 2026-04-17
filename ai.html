@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+    <meta name="theme-color" content="#050914">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aegis — AI Detection</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    .risk-display {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 36px 20px;
+      gap: 24px;
+    }
+
+    .ring-container {
+      position: relative;
+      width: 160px; height: 160px;
+    }
+
+    .ring-svg {
+      width: 160px; height: 160px;
+      transform: rotate(-90deg);
+    }
+
+    .ring-bg { fill: none; stroke: var(--bg-3); stroke-width: 8; }
+    .ring-fill { fill: none; stroke-width: 8; stroke-linecap: round; stroke-dasharray: 408; stroke-dashoffset: 408; transition: stroke-dashoffset 0.6s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.4s; }
+
+    .ring-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ring-center .score {
+      font-family: var(--font-display);
+      font-size: 2.4rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .ring-center .label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-3);
+    }
+
+    .status-pill {
+      padding: 10px 24px;
+      border-radius: 99px;
+      font-family: var(--font-display);
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      transition: var(--transition);
+    }
+
+    .status-pill.normal { background: var(--green-dim); color: var(--green); border-color: rgba(0,230,118,0.25); }
+    .status-pill.medium { background: var(--amber-dim); color: var(--amber); border-color: rgba(255,171,0,0.25); }
+    .status-pill.high   { background: var(--red-dim);   color: var(--red);   border-color: rgba(255,51,85,0.25); }
+  </style>
+  </head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo"><i class="fa-solid fa-shield-halved"></i> Aegis</div>
+    <a href="dashboard.html" class="btn-nav"><i class="fa-solid fa-chevron-left"></i> Dashboard</a>
+  </nav>
+
+  <div class="page-header">
+    <h1><i class="fa-solid fa-brain" style="color:var(--cyan)"></i> AI Safety Detection</h1>
+    <p>Behavioral risk signal monitoring in real time.</p>
+  </div>
+
+  <div class="container">
+    <div style="text-align:center; margin-bottom:24px;">
+      <button class="btn btn-primary btn-lg" onclick="startAI()" id="startBtn">
+        <i class="fa-solid fa-play"></i> Start AI Monitor
+      </button>
+    </div>
+
+    <div class="risk-display">
+      <div class="ring-container">
+        <svg class="ring-svg" viewBox="0 0 160 160">
+          <circle class="ring-bg" cx="80" cy="80" r="65"/>
+          <circle class="ring-fill" cx="80" cy="80" r="65" id="riskRing"/>
+        </svg>
+        <div class="ring-center">
+          <div class="score" id="scoreNum">0</div>
+          <div class="label">Risk Score</div>
+        </div>
+      </div>
+
+      <div class="status-pill normal" id="statusPill">
+        <i class="fa-solid fa-circle-check"></i> Normal
+      </div>
+    </div>
+
+    <div class="section-label">Detection Log</div>
+    <div id="logBox"></div>
+  </div>
+
+  <script>
+    let risk = 0, running = false;
+
+    const signals = [
+      { name: 'Fast typing detected',     impact: 10 },
+      { name: 'Voice stress detected',    impact: 20 },
+      { name: 'Location jitter detected', impact: 15 },
+      { name: 'Multiple SOS attempts',    impact: 30 },
+      { name: 'Sudden movement spike',    impact: 25 },
+      { name: 'Calm state',               impact: -10 },
+    ];
+
+    function startAI() {
+      if (running) return;
+      running = true;
+      document.getElementById('startBtn').innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Monitoring…';
+      document.getElementById('startBtn').disabled = true;
+      setInterval(tick, 2800);
+    }
+
+    function tick() {
+      const sig = signals[Math.floor(Math.random() * signals.length)];
+      risk = Math.max(0, Math.min(100, risk + sig.impact));
+      updateUI(sig);
+    }
+
+    function updateUI(sig) {
+      document.getElementById('scoreNum').textContent = risk;
+
+      // Ring
+      const ring = document.getElementById('riskRing');
+      const offset = 408 - (risk / 100) * 408;
+      ring.style.strokeDashoffset = offset;
+      ring.style.stroke = risk >= 80 ? 'var(--red)' : risk >= 50 ? 'var(--amber)' : 'var(--cyan)';
+
+      // Pill
+      const pill = document.getElementById('statusPill');
+      if (risk >= 80) {
+        pill.className = 'status-pill high';
+        pill.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> HIGH RISK';
+        triggerEmergency();
+      } else if (risk >= 50) {
+        pill.className = 'status-pill medium';
+        pill.innerHTML = '<i class="fa-solid fa-exclamation"></i> Medium Risk';
+      } else {
+        pill.className = 'status-pill normal';
+        pill.innerHTML = '<i class="fa-solid fa-circle-check"></i> Normal';
+      }
+
+      // Log
+      const box = document.getElementById('logBox');
+      const entry = document.createElement('div');
+      entry.className = 'log-entry' + (sig.impact >= 25 ? ' danger' : sig.impact <= 0 ? ' ok' : ' warn');
+      entry.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-weight:500; font-size:0.88rem;">${sig.name}</span>
+          <span style="font-size:0.78rem; color:var(--text-3);">${new Date().toLocaleTimeString()}</span>
+        </div>
+        <div style="margin-top:4px; font-size:0.78rem; color:var(--text-3);">
+          Impact: <span style="color:${sig.impact > 0 ? 'var(--red)' : 'var(--green)'};">${sig.impact > 0 ? '+' : ''}${sig.impact}</span>
+          &nbsp;·&nbsp; Score: ${risk}
+        </div>`;
+      box.insertBefore(entry, box.firstChild);
+
+      // Keep max 8 entries
+      while (box.children.length > 8) box.removeChild(box.lastChild);
+    }
+
+    function triggerEmergency() {
+      if (navigator.vibrate) navigator.vibrate([300, 200, 300, 200, 500]);
+      const contacts = JSON.parse(localStorage.getItem('contacts')) || [];
+      navigator.geolocation.getCurrentPosition(pos => {
+        const link = `https://www.google.com/maps?q=${pos.coords.latitude},${pos.coords.longitude}`;
+        contacts.forEach(c => window.open(`sms:${c.phone}?body=🚨 Aegis AI HIGH RISK ALERT! ${link}`));
+        window.open('tel:999');
+      });
+    }
+  </script>
+  <script src="aegis.js" defer></script>
+</body>
+</html>

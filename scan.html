@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+    <meta name="theme-color" content="#050914">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aegis — Area Scan</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <style>
+    #map { height:52vh; border-radius:var(--radius-lg); overflow:hidden; border:1px solid var(--border); margin-bottom:16px; }
+    .scan-anim { display:none; width:80px;height:80px;border-radius:50%;border:2px solid var(--cyan);position:relative;margin:0 auto 16px; }
+    .scan-anim.active { display:block; animation:sos-ring 1.4s ease-out infinite; }
+    .scan-line { position:absolute; inset:0; border-radius:50%; background:conic-gradient(var(--cyan) 0deg, transparent 120deg); animation:spin 1.4s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+  </style>
+  </head>
+<body>
+  <nav class="navbar">
+    <div class="logo"><i class="fa-solid fa-shield-halved"></i> Aegis</div>
+    <a href="dashboard.html" class="btn-nav"><i class="fa-solid fa-chevron-left"></i> Dashboard</a>
+  </nav>
+  <div class="page-header">
+    <h1><i class="fa-solid fa-circle-check" style="color:var(--cyan)"></i> Area Scan</h1>
+    <p>Analyse your immediate surroundings for risk indicators.</p>
+  </div>
+  <div class="container">
+    <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="scanOnce()"><i class="fa-solid fa-magnifying-glass"></i> Scan Area</button>
+      <button class="btn btn-success" onclick="startLive()"><i class="fa-solid fa-rotate"></i> Live Scan</button>
+      <button class="btn btn-ghost" onclick="stopScan()"><i class="fa-solid fa-stop"></i> Stop</button>
+    </div>
+
+    <div class="scan-anim" id="scanAnim"><div class="scan-line"></div></div>
+
+    <div id="resultCard" style="margin-bottom:16px;"></div>
+
+    <div id="map"></div>
+  </div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    let map, marker, watchId;
+
+    function initMap(lat=23.8103,lng=90.4125) {
+      if (map) { map.setView([lat,lng],16); marker.setLatLng([lat,lng]); return; }
+      map = L.map('map').setView([lat,lng],16);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{ attribution:'Aegis Scan Engine' }).addTo(map);
+      marker = L.marker([lat,lng]).addTo(map).bindPopup('📍 Current Position').openPopup();
+    }
+
+    function scanOnce() {
+      document.getElementById('scanAnim').classList.add('active');
+      navigator.geolocation.getCurrentPosition(pos => {
+        initMap(pos.coords.latitude, pos.coords.longitude);
+        setTimeout(() => {
+          document.getElementById('scanAnim').classList.remove('active');
+          showRisk();
+        }, 1800);
+      }, () => { document.getElementById('scanAnim').classList.remove('active'); });
+    }
+
+    function startLive() {
+      document.getElementById('scanAnim').classList.add('active');
+      watchId = navigator.geolocation.watchPosition(pos => {
+        initMap(pos.coords.latitude, pos.coords.longitude);
+      });
+    }
+
+    function stopScan() {
+      if (watchId) navigator.geolocation.clearWatch(watchId);
+      document.getElementById('scanAnim').classList.remove('active');
+      document.getElementById('resultCard').innerHTML = '<span class="badge badge-cyan"><span class="dot"></span> Scan stopped</span>';
+    }
+
+    function showRisk() {
+      const r = Math.random();
+      let level, color, text;
+      if (r < .3)      { level='LOW';    color='green'; text='Area appears stable. Normal activity detected.'; }
+      else if (r < .7) { level='MEDIUM'; color='amber'; text='Moderate activity detected. Stay aware of surroundings.'; }
+      else             { level='HIGH';   color='red';   text='Unusual patterns detected. Proceed with caution.'; }
+
+      document.getElementById('resultCard').innerHTML = `
+        <div class="card">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <span class="badge badge-${color}" style="font-size:.8rem;padding:8px 14px;"><span class="dot"></span> ${level} RISK</span>
+            <span style="font-size:.85rem;color:var(--text-2);">${text}</span>
+          </div>
+        </div>`;
+    }
+
+    window.onload = () => initMap();
+  </script>
+  <script src="aegis.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+    <meta name="theme-color" content="#050914">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aegis — Privacy Control</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  </head>
+<body>
+  <nav class="navbar">
+    <div class="logo"><i class="fa-solid fa-shield-halved"></i> Aegis</div>
+    <a href="dashboard.html" class="btn-nav"><i class="fa-solid fa-chevron-left"></i> Dashboard</a>
+  </nav>
+  <div class="page-header">
+    <h1><i class="fa-solid fa-lock" style="color:var(--cyan)"></i> Privacy Control</h1>
+    <p>Manage what data Aegis can access and share.</p>
+  </div>
+  <div class="container">
+    <div class="card" style="margin-bottom:16px;">
+      <div class="section-label">Data Access Permissions</div>
+      <div id="toggleList"></div>
+      <div style="margin-top:16px;">
+        <button class="btn btn-primary" onclick="saveSettings()">
+          <i class="fa-solid fa-floppy-disk"></i> Save Permissions
+        </button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <div class="section-label">Privacy Mode</div>
+      <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;">
+        <button class="btn btn-danger" onclick="stealth()"><i class="fa-solid fa-eye-slash"></i> Stealth Mode</button>
+        <button class="btn btn-success" onclick="normal()"><i class="fa-solid fa-eye"></i> Normal Mode</button>
+      </div>
+      <div id="modeBadge" class="badge badge-green"><span class="dot"></span> Normal Mode Active</div>
+    </div>
+
+    <div class="section-label">Privacy Log</div>
+    <div id="privacyLog"></div>
+  </div>
+  <script>
+    const perms = [
+      { id:'location',   label:'Share Location',     desc:'GPS coordinates for SOS and tracking', icon:'fa-location-dot' },
+      { id:'contacts',   label:'Access Contacts',    desc:'Send alerts to your trusted network',  icon:'fa-address-book' },
+      { id:'microphone', label:'Microphone',          desc:'Voice SOS trigger and recording',      icon:'fa-microphone' },
+      { id:'camera',     label:'Camera Access',      desc:'Emergency video and snapshot',          icon:'fa-video' },
+      { id:'background', label:'Background Tracking', desc:'Continuous silent monitoring',         icon:'fa-chart-line' },
+    ];
+
+    let settings = JSON.parse(localStorage.getItem('privacySettings')) || {};
+
+    function renderToggles() {
+      document.getElementById('toggleList').innerHTML = perms.map(p => `
+        <div class="toggle-row">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div style="width:34px;height:34px;border-radius:var(--radius-sm);background:var(--cyan-dim);display:flex;align-items:center;justify-content:center;color:var(--cyan);font-size:.85rem;">
+              <i class="fa-solid ${p.icon}"></i>
+            </div>
+            <div>
+              <div style="font-size:.88rem;font-weight:500;">${p.label}</div>
+              <div style="font-size:.75rem;color:var(--text-3);">${p.desc}</div>
+            </div>
+          </div>
+          <button class="toggle ${settings[p.id]?'on':''}" id="tog-${p.id}" onclick="togglePerm('${p.id}')"></button>
+        </div>`).join('');
+    }
+
+    function togglePerm(id) {
+      settings[id] = !settings[id];
+      renderToggles();
+    }
+
+    function saveSettings() {
+      localStorage.setItem('privacySettings', JSON.stringify(settings));
+      addLog('Privacy settings saved securely.');
+    }
+
+    function stealth() {
+      document.body.style.filter = 'brightness(.7) contrast(1.2)';
+      settings.background = false;
+      document.getElementById('modeBadge').className = 'badge badge-amber';
+      document.getElementById('modeBadge').innerHTML = '<span class="dot"></span> Stealth Mode Active';
+      addLog('Stealth mode enabled — minimal data exposure.');
+    }
+
+    function normal() {
+      document.body.style.filter = '';
+      document.getElementById('modeBadge').className = 'badge badge-green';
+      document.getElementById('modeBadge').innerHTML = '<span class="dot"></span> Normal Mode Active';
+      addLog('Normal privacy mode restored.');
+    }
+
+    function addLog(msg) {
+      const box = document.getElementById('privacyLog');
+      const d = document.createElement('div');
+      d.className = 'log-entry';
+      d.innerHTML = `<div style="display:flex;justify-content:space-between;"><span style="font-size:.85rem;">${msg}</span><span style="font-size:.75rem;color:var(--text-3);">${new Date().toLocaleTimeString()}</span></div>`;
+      box.insertBefore(d, box.firstChild);
+    }
+
+    renderToggles();
+    addLog('Privacy Control loaded.');
+  </script>
+  <script src="aegis.js" defer></script>
+</body>
+</html>

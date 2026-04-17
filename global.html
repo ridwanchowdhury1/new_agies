@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+    <meta name="theme-color" content="#050914">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aegis — System Control</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    .module-row { display:flex; align-items:center; justify-content:space-between; padding:14px 0; border-bottom:1px solid var(--border); }
+    .module-row:last-child { border-bottom:none; }
+    .module-info { display:flex; align-items:center; gap:14px; }
+    .module-icon { width:38px;height:38px;border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;font-size:.9rem; }
+    .module-name { font-size:.9rem; font-weight:500; }
+    .module-desc { font-size:.75rem; color:var(--text-3); margin-top:1px; }
+    .sys-log { background:var(--bg-1); border:1px solid var(--border); border-radius:var(--radius); padding:14px; height:180px; overflow-y:auto; font-size:.82rem; color:var(--text-2); margin-top:20px; }
+    .log-line { padding:4px 0; border-bottom:1px solid var(--border); display:flex; gap:10px; }
+    .log-line:last-child { border-bottom:none; }
+    .log-ts { color:var(--text-3); flex-shrink:0; font-size:.75rem; }
+    .panic-strip { display:flex; gap:10px; margin-top:20px; }
+  </style>
+  </head>
+<body>
+  <nav class="navbar">
+    <div class="logo"><i class="fa-solid fa-shield-halved"></i> Aegis</div>
+    <a href="dashboard.html" class="btn-nav"><i class="fa-solid fa-chevron-left"></i> Dashboard</a>
+  </nav>
+  <div class="page-header">
+    <h1><i class="fa-solid fa-earth-asia" style="color:var(--cyan)"></i> System Control Center</h1>
+    <p>Master switch for all Aegis subsystems.</p>
+  </div>
+  <div class="container">
+    <div class="card">
+      <div class="section-label">Core Subsystems</div>
+      <div id="modules"></div>
+    </div>
+
+    <div class="panic-strip">
+      <button class="btn btn-danger" style="flex:1;" onclick="panicMode()"><i class="fa-solid fa-radiation"></i> Panic Mode — All ON</button>
+      <button class="btn btn-ghost" style="flex:1;" onclick="resetAll()"><i class="fa-solid fa-rotate-left"></i> Reset All</button>
+    </div>
+
+    <div class="sys-log" id="log"></div>
+  </div>
+  <script>
+    const systems = [
+      { id:'security', label:'Security Mode', desc:'Full threat monitoring', icon:'fa-shield', color:'cyan' },
+      { id:'sos',      label:'SOS System',    desc:'Emergency alert engine', icon:'fa-bell',   color:'red' },
+      { id:'tracking', label:'Live Tracking', desc:'GPS position watch',     icon:'fa-location-dot', color:'cyan' },
+      { id:'camera',   label:'Camera System', desc:'Emergency recording',    icon:'fa-video',  color:'cyan' },
+      { id:'cloud',    label:'Cloud Sync',    desc:'Secure remote backup',   icon:'fa-cloud',  color:'cyan' },
+      { id:'satellite',label:'Satellite Mode',desc:'Offline GPS fallback',   icon:'fa-satellite', color:'amber' },
+    ];
+
+    const state = {};
+    systems.forEach(s => state[s.id] = false);
+
+    function renderModules() {
+      document.getElementById('modules').innerHTML = systems.map(s => `
+        <div class="module-row">
+          <div class="module-info">
+            <div class="module-icon" style="background:var(--${s.color}-dim);color:var(--${s.color});">
+              <i class="fa-solid ${s.icon}"></i>
+            </div>
+            <div>
+              <div class="module-name">${s.label}</div>
+              <div class="module-desc">${s.desc}</div>
+            </div>
+          </div>
+          <button class="toggle ${state[s.id]?'on':''}" id="tog-${s.id}" onclick="toggle('${s.id}')"></button>
+        </div>`).join('');
+    }
+
+    function toggle(id) {
+      state[id] = !state[id];
+      log(`${id.toUpperCase()} → ${state[id]?'ON':'OFF'}`);
+      renderModules();
+    }
+
+    function panicMode() {
+      systems.forEach(s => state[s.id] = true);
+      log('PANIC MODE — all systems activated');
+      renderModules();
+    }
+
+    function resetAll() {
+      systems.forEach(s => state[s.id] = false);
+      log('System reset — all modules offline');
+      renderModules();
+    }
+
+    function log(msg) {
+      const box = document.getElementById('log');
+      const d = document.createElement('div');
+      d.className = 'log-line';
+      d.innerHTML = `<span class="log-ts">${new Date().toLocaleTimeString()}</span><span>${msg}</span>`;
+      box.insertBefore(d, box.firstChild);
+    }
+
+    renderModules();
+    log('System Control Center ready.');
+  </script>
+  <script src="aegis.js" defer></script>
+</body>
+</html>

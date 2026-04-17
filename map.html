@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+    <meta name="theme-color" content="#050914">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aegis — Live Map</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <style>
+    #map { height:calc(100vh - 56px - 72px); width:100%; }
+    .map-panel { height:72px; background:var(--bg-1); border-top:1px solid var(--border); display:flex; align-items:center; gap:10px; padding:0 16px; flex-wrap:wrap; }
+    #mapStatus { font-size:.82rem; color:var(--text-3); margin-left:auto; }
+    .leaflet-container { background:#0b0f1a; }
+  </style>
+  </head>
+<body style="padding:0; overflow:hidden;">
+  <nav class="navbar" style="position:relative;">
+    <div class="logo"><i class="fa-solid fa-shield-halved"></i> Aegis</div>
+    <a href="dashboard.html" class="btn-nav"><i class="fa-solid fa-chevron-left"></i> Dashboard</a>
+  </nav>
+  <div id="map"></div>
+  <div class="map-panel">
+    <button class="btn btn-primary" onclick="startTracking()"><i class="fa-solid fa-play"></i> Track Me</button>
+    <button class="btn btn-ghost" onclick="stopTracking()"><i class="fa-solid fa-stop"></i> Stop</button>
+    <button class="btn btn-ghost" onclick="shareLocation()"><i class="fa-solid fa-share-nodes"></i> Share</button>
+    <span id="mapStatus">Idle</span>
+  </div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    let map, marker, watchId;
+
+    function initMap(lat=23.8103, lng=90.4125) {
+      map = L.map('map',{zoomControl:true}).setView([lat,lng],15);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+        attribution:'Aegis Live Map'
+      }).addTo(map);
+      marker = L.marker([lat,lng]).addTo(map).bindPopup('<b>📍 You are here</b>').openPopup();
+    }
+
+    function startTracking() {
+      document.getElementById('mapStatus').textContent = 'Tracking…';
+      watchId = navigator.geolocation.watchPosition(pos => {
+        const {latitude:lat,longitude:lng} = pos.coords;
+        if (!map) initMap(lat,lng); else { map.setView([lat,lng],16); marker.setLatLng([lat,lng]); }
+        document.getElementById('mapStatus').textContent = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      }, err => { document.getElementById('mapStatus').textContent = 'Location error: ' + err.message; }, { enableHighAccuracy:true });
+    }
+
+    function stopTracking() {
+      if (watchId) navigator.geolocation.clearWatch(watchId);
+      document.getElementById('mapStatus').textContent = 'Stopped';
+    }
+
+    function shareLocation() {
+      if (!marker) return;
+      const p = marker.getLatLng();
+      const link = `https://www.google.com/maps?q=${p.lat},${p.lng}`;
+      navigator.clipboard.writeText(link).then(() => {
+        document.getElementById('mapStatus').textContent = 'Link copied!';
+      });
+    }
+
+    window.onload = () => initMap();
+  </script>
+  <script src="aegis.js" defer></script>
+</body>
+</html>

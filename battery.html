@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+    <meta name="theme-color" content="#050914">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aegis — Battery SOS</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    .battery-visual {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 36px 20px;
+      gap: 20px;
+    }
+
+    .battery-body {
+      width: 120px;
+      position: relative;
+    }
+
+    .battery-shell {
+      width: 100px;
+      height: 50px;
+      border: 3px solid var(--border-2);
+      border-radius: 8px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .battery-shell::after {
+      content: '';
+      position: absolute;
+      right: -10px; top: 50%;
+      transform: translateY(-50%);
+      width: 8px; height: 20px;
+      background: var(--border-2);
+      border-radius: 0 4px 4px 0;
+    }
+
+    .battery-fill {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      background: var(--green);
+      transition: width 0.5s ease, background 0.5s;
+      border-radius: 5px 0 0 5px;
+    }
+
+    .battery-pct {
+      font-family: var(--font-display);
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--green);
+      transition: color 0.5s;
+    }
+  </style>
+  </head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo"><i class="fa-solid fa-shield-halved"></i> Aegis</div>
+    <a href="dashboard.html" class="btn-nav"><i class="fa-solid fa-chevron-left"></i> Dashboard</a>
+  </nav>
+
+  <div class="page-header">
+    <h1><i class="fa-solid fa-battery-full" style="color:var(--amber)"></i> Battery SOS Monitor</h1>
+    <p>Sends emergency alerts if your battery reaches critical levels.</p>
+  </div>
+
+  <div class="container">
+
+    <div style="text-align:center; margin-bottom:24px;">
+      <button class="btn btn-amber btn-lg" onclick="initBattery()" id="startBtn">
+        <i class="fa-solid fa-play"></i> Start Monitoring
+      </button>
+    </div>
+
+    <div class="battery-visual">
+      <div class="battery-body">
+        <div class="battery-shell">
+          <div class="battery-fill" id="battFill" style="width:100%"></div>
+        </div>
+      </div>
+      <div class="battery-pct" id="battPct">--%</div>
+    </div>
+
+    <div class="grid-3" style="margin-bottom:24px;">
+      <div class="stat-card">
+        <div class="value" id="levelVal" style="color:var(--green)">--</div>
+        <div class="label">Battery %</div>
+      </div>
+      <div class="stat-card">
+        <div class="value" id="chargingVal" style="font-size:1.2rem">--</div>
+        <div class="label">Charging</div>
+      </div>
+      <div class="stat-card">
+        <div class="value" id="actionVal" style="font-size:0.85rem; color:var(--text-2)">--</div>
+        <div class="label">Status</div>
+      </div>
+    </div>
+
+    <div id="statusBadge" style="text-align:center; margin-bottom:20px;"></div>
+
+    <div class="section-label">Battery Log</div>
+    <div id="logBox"></div>
+  </div>
+
+  <script>
+    let battery;
+
+    async function initBattery() {
+      document.getElementById('startBtn').innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Monitoring…';
+      document.getElementById('startBtn').disabled = true;
+
+      if (!navigator.getBattery) {
+        alert('Battery API not supported on this browser/device.');
+        return;
+      }
+
+      battery = await navigator.getBattery();
+      updateBattery();
+      battery.addEventListener('levelchange', updateBattery);
+      battery.addEventListener('chargingchange', updateBattery);
+    }
+
+    function updateBattery() {
+      const level = Math.floor(battery.level * 100);
+      const charging = battery.charging;
+
+      document.getElementById('levelVal').textContent = level;
+      document.getElementById('chargingVal').textContent = charging ? 'Yes ⚡' : 'No';
+
+      // Visual
+      const fill = document.getElementById('battFill');
+      const pct = document.getElementById('battPct');
+      fill.style.width = level + '%';
+      const color = level <= 10 ? 'var(--red)' : level <= 30 ? 'var(--amber)' : 'var(--green)';
+      fill.style.background = color;
+      pct.style.color = color;
+      pct.textContent = level + '%';
+
+      // Action
+      let action, badge;
+      if (level <= 10 && !charging) {
+        action = 'CRITICAL — SOS Sending';
+        badge = '<span class="badge badge-red"><span class="dot"></span> Battery Critical</span>';
+      } else if (level <= 20) {
+        action = 'Save power immediately';
+        badge = '<span class="badge badge-amber"><span class="dot"></span> Low Battery</span>';
+      } else if (level <= 50) {
+        action = 'Normal usage';
+        badge = '<span class="badge badge-cyan"><span class="dot"></span> Moderate</span>';
+      } else {
+        action = 'Healthy';
+        badge = '<span class="badge badge-green"><span class="dot"></span> Healthy Battery</span>';
+      }
+
+      document.getElementById('actionVal').textContent = action;
+      document.getElementById('statusBadge').innerHTML = badge;
+
+      // Log
+      const entry = document.createElement('div');
+      entry.className = 'log-entry' + (level <= 10 ? ' danger' : level <= 30 ? ' warn' : ' ok');
+      entry.innerHTML = `<div style="display:flex;justify-content:space-between;"><span style="font-size:0.85rem;font-weight:500;">${level}% — ${action}</span><span style="font-size:0.75rem;color:var(--text-3);">${new Date().toLocaleTimeString()}</span></div>`;
+      const box = document.getElementById('logBox');
+      box.insertBefore(entry, box.firstChild);
+      while (box.children.length > 10) box.removeChild(box.lastChild);
+
+      if (level <= 10 && !charging) triggerBatterySOS();
+    }
+
+    function triggerBatterySOS() {
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 400]);
+      const contacts = JSON.parse(localStorage.getItem('contacts')) || [];
+      navigator.geolocation.getCurrentPosition(pos => {
+        const link = `https://www.google.com/maps?q=${pos.coords.latitude},${pos.coords.longitude}`;
+        contacts.forEach(c => window.open(`sms:${c.phone}?body=🚨 Battery Critical SOS! Device may shut down. Location: ${link}`));
+        window.open('tel:999');
+      });
+    }
+  </script>
+  <script src="aegis.js" defer></script>
+</body>
+</html>

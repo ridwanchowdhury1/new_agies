@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+    <meta name="theme-color" content="#050914">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aegis — Login</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: var(--bg);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(100px);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .orb-1 {
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(0,229,255,0.06) 0%, transparent 70%);
+      top: -100px; left: -100px;
+    }
+
+    .orb-2 {
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, rgba(99,102,241,0.06) 0%, transparent 70%);
+      bottom: -100px; right: -50px;
+    }
+
+    .auth-wrap {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 420px;
+      animation: fade-up 0.5s ease both;
+    }
+
+    .auth-logo {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .auth-logo .shield {
+      width: 52px; height: 52px;
+      background: var(--cyan-dim);
+      border: 1px solid rgba(0,229,255,0.25);
+      border-radius: var(--radius);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--cyan);
+      font-size: 1.3rem;
+      margin-bottom: 14px;
+    }
+
+    .auth-logo h1 {
+      font-size: 1.8rem;
+      letter-spacing: -0.04em;
+    }
+
+    .auth-logo p {
+      margin-top: 6px;
+      font-size: 0.9rem;
+    }
+
+    .auth-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 32px 28px;
+      backdrop-filter: blur(20px);
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text-2);
+      margin-bottom: 7px;
+      letter-spacing: 0.03em;
+    }
+
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    .msg {
+      min-height: 20px;
+      font-size: 0.85rem;
+      text-align: center;
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      margin-top: 14px;
+      display: none;
+    }
+
+    .msg.error {
+      display: block;
+      background: var(--red-dim);
+      color: var(--red);
+      border: 1px solid rgba(255,51,85,0.2);
+    }
+
+    .msg.success {
+      display: block;
+      background: var(--green-dim);
+      color: var(--green);
+      border: 1px solid rgba(0,230,118,0.2);
+    }
+
+    .divider-text {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-3);
+      margin: 20px 0;
+      position: relative;
+    }
+
+    .divider-text::before, .divider-text::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      width: 35%;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .divider-text::before { left: 0; }
+    .divider-text::after  { right: 0; }
+
+    .auth-footer {
+      text-align: center;
+      margin-top: 24px;
+      font-size: 0.85rem;
+      color: var(--text-3);
+    }
+
+    .auth-footer a {
+      color: var(--cyan);
+      font-weight: 500;
+    }
+  </style>
+  </head>
+<body>
+
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+
+  <div class="auth-wrap">
+    <div class="auth-logo">
+      <div class="shield"><i class="fa-solid fa-shield-halved"></i></div>
+      <h1>Welcome back</h1>
+      <p>Sign in to your Aegis account</p>
+    </div>
+
+    <div class="auth-card">
+      <div id="loginForm">
+        <div class="form-group">
+          <label class="form-label">Email address</label>
+          <div class="input-group">
+            <i class="fa-solid fa-envelope"></i>
+            <input type="email" id="email" placeholder="you@example.com" autocomplete="email">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <div class="input-group">
+            <i class="fa-solid fa-lock"></i>
+            <input type="password" id="password" placeholder="Your password">
+          </div>
+        </div>
+
+        <button class="btn btn-primary" style="width:100%; margin-top:8px;" onclick="login()" id="loginBtn">
+          <i class="fa-solid fa-right-to-bracket"></i> Sign In
+        </button>
+
+        <div id="msg" class="msg"></div>
+      </div>
+    </div>
+
+    <div class="auth-footer">
+      Don't have an account? <a href="signup.html">Create one free</a>
+    </div>
+  </div>
+
+  <script>
+    async function login() {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const msg = document.getElementById('msg');
+      const btn = document.getElementById('loginBtn');
+
+      msg.className = 'msg';
+      msg.style.display = 'none';
+
+      if (!email || !password) {
+        showMsg('Please fill in all fields.', 'error');
+        return;
+      }
+
+      const user = JSON.parse(localStorage.getItem('aegisUser'));
+      if (!user) {
+        showMsg('No account found. Please sign up.', 'error');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Signing in...';
+
+      await delay(700);
+
+      if (user.email === email && user.password === password) {
+        showMsg('Login successful! Redirecting…', 'success');
+        setTimeout(() => window.location.href = 'dashboard.html', 900);
+      } else {
+        showMsg('Invalid email or password.', 'error');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> Sign In';
+      }
+    }
+
+    function showMsg(text, type) {
+      const el = document.getElementById('msg');
+      el.textContent = text;
+      el.className = 'msg ' + type;
+    }
+
+    function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    document.addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+  </script>
+  <script src="aegis.js" defer></script>
+</body>
+</html>

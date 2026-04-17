@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+    <meta name="theme-color" content="#050914">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aegis — Safety Alerts</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    .type-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-bottom:20px; }
+    .type-btn { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:14px; display:flex; align-items:center; gap:10px; cursor:pointer; transition:var(--transition); color:var(--text-2); font-size:0.88rem; font-weight:500; }
+    .type-btn:hover, .type-btn.sel { background:var(--red-dim); border-color:rgba(255,51,85,0.3); color:var(--red); }
+    .alert-card { background:var(--surface); border:1px solid var(--border); border-left:3px solid var(--red); border-radius:var(--radius); padding:14px 16px; margin-bottom:10px; animation:slide-in .3s ease; }
+    .a-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+    .a-type { font-size:.75rem; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:var(--red); }
+    .a-time { font-size:.75rem; color:var(--text-3); }
+    .a-loc  { font-size:.82rem; color:var(--text-3); margin-top:4px; }
+    .a-loc a { color:var(--cyan); }
+    @media(max-width:400px){ .type-grid{ grid-template-columns:1fr; } }
+  </style>
+  </head>
+<body>
+  <nav class="navbar">
+    <div class="logo"><i class="fa-solid fa-shield-halved"></i> Aegis</div>
+    <a href="dashboard.html" class="btn-nav"><i class="fa-solid fa-chevron-left"></i> Dashboard</a>
+  </nav>
+  <div class="page-header">
+    <h1><i class="fa-solid fa-triangle-exclamation" style="color:var(--red)"></i> Safety Alerts</h1>
+    <p>Trigger and monitor emergency warnings in real time.</p>
+  </div>
+  <div class="container">
+    <div class="section-label">Select Alert Type</div>
+    <div class="type-grid">
+      <div class="type-btn sel" onclick="sel('fire',this)"><i class="fa-solid fa-fire"></i> Fire</div>
+      <div class="type-btn" onclick="sel('accident',this)"><i class="fa-solid fa-car-burst"></i> Accident</div>
+      <div class="type-btn" onclick="sel('danger',this)"><i class="fa-solid fa-skull-crossbones"></i> Danger</div>
+      <div class="type-btn" onclick="sel('sos',this)"><i class="fa-solid fa-bell"></i> SOS</div>
+    </div>
+    <button class="btn btn-danger btn-lg" style="width:100%;margin-bottom:28px;" onclick="trigger()">
+      <i class="fa-solid fa-broadcast-tower"></i> Trigger Alert
+    </button>
+    <div class="section-label">Alert Feed (<span id="cnt">0</span>)</div>
+    <div id="feed"></div>
+  </div>
+  <script>
+    let type = 'fire';
+    function sel(t, el) {
+      type = t;
+      document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('sel'));
+      el.classList.add('sel');
+    }
+    function trigger() {
+      if (navigator.vibrate) navigator.vibrate([300,200,300,200,500]);
+      const go = (lat,lng) => {
+        let arr = JSON.parse(localStorage.getItem('safetyAlerts'))||[];
+        arr.unshift({ type:type.toUpperCase(), lat, lng, time:new Date().toLocaleTimeString() });
+        localStorage.setItem('safetyAlerts', JSON.stringify(arr));
+        render();
+      };
+      navigator.geolocation.getCurrentPosition(p => go(p.coords.latitude,p.coords.longitude), () => go(null,null));
+    }
+    function render() {
+      const arr = JSON.parse(localStorage.getItem('safetyAlerts'))||[];
+      document.getElementById('cnt').textContent = arr.length;
+      document.getElementById('feed').innerHTML = arr.length ? arr.map(a=>`
+        <div class="alert-card">
+          <div class="a-head"><span class="a-type"><i class="fa-solid fa-triangle-exclamation"></i> ${a.type}</span><span class="a-time">${a.time}</span></div>
+          <div class="a-loc">${a.lat?`<i class="fa-solid fa-location-dot"></i> ${a.lat.toFixed(5)}, ${a.lng.toFixed(5)} · <a href="https://www.google.com/maps?q=${a.lat},${a.lng}" target="_blank">View Map</a>`:'Location unavailable'}</div>
+        </div>`).join('') : '<div style="text-align:center;color:var(--text-3);padding:30px 0;font-size:.85rem;">No alerts yet.</div>';
+    }
+    render();
+  </script>
+  <script src="aegis.js" defer></script>
+</body>
+</html>

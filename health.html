@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+    <meta name="theme-color" content="#050914">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aegis — Health Monitor</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    .vitals-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .vital-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 14px;
+      text-align: center;
+      transition: var(--transition);
+    }
+
+    .vital-card .icon {
+      font-size: 1.2rem;
+      margin-bottom: 10px;
+    }
+
+    .vital-card .val {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .vital-card .unit {
+      font-size: 0.72rem;
+      color: var(--text-3);
+      margin-top: 2px;
+    }
+
+    .vital-card .name {
+      font-size: 0.75rem;
+      color: var(--text-3);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-top: 6px;
+    }
+
+    .vital-card.hr  .icon { color: var(--red); }
+    .vital-card.br  .icon { color: var(--cyan); }
+    .vital-card.str .icon { color: var(--amber); }
+
+    .vital-card.hr  .val { color: var(--red); }
+    .vital-card.br  .val { color: var(--cyan); }
+    .vital-card.str .val { color: var(--amber); }
+
+    @media (max-width: 400px) { .vitals-grid { grid-template-columns: 1fr; } }
+  </style>
+  </head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo"><i class="fa-solid fa-shield-halved"></i> Aegis</div>
+    <a href="dashboard.html" class="btn-nav"><i class="fa-solid fa-chevron-left"></i> Dashboard</a>
+  </nav>
+
+  <div class="page-header">
+    <h1><i class="fa-solid fa-heart-pulse" style="color:var(--red)"></i> Health Monitor</h1>
+    <p>Simulated vital signs monitoring with automatic SOS on critical stress.</p>
+  </div>
+
+  <div class="container">
+    <div style="text-align:center; margin-bottom:24px; display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+      <button class="btn btn-primary btn-lg" onclick="startMonitor()" id="startBtn">
+        <i class="fa-solid fa-play"></i> Start Monitoring
+      </button>
+      <button class="btn btn-ghost btn-lg" onclick="stopMonitor()" id="stopBtn" style="display:none">
+        <i class="fa-solid fa-stop"></i> Stop
+      </button>
+    </div>
+
+    <div class="vitals-grid">
+      <div class="vital-card hr">
+        <div class="icon"><i class="fa-solid fa-heart-pulse"></i></div>
+        <div class="val" id="hr">--</div>
+        <div class="unit">bpm</div>
+        <div class="name">Heart Rate</div>
+      </div>
+      <div class="vital-card br">
+        <div class="icon"><i class="fa-solid fa-lungs"></i></div>
+        <div class="val" id="br">--</div>
+        <div class="unit">/min</div>
+        <div class="name">Breathing</div>
+      </div>
+      <div class="vital-card str">
+        <div class="icon"><i class="fa-solid fa-bolt"></i></div>
+        <div class="val" id="stress">--</div>
+        <div class="unit">/100</div>
+        <div class="name">Stress</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:20px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <div class="section-label" style="margin:0">Stress Level</div>
+        <div id="stressBadge" class="badge badge-green"><span class="dot"></span> Stable</div>
+      </div>
+      <div class="progress-bar" style="height:10px;">
+        <div class="progress-fill ok" id="stressBar" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div class="section-label">Vitals Log</div>
+    <div id="logBox"></div>
+  </div>
+
+  <script>
+    let interval;
+
+    function startMonitor() {
+      document.getElementById('startBtn').style.display = 'none';
+      document.getElementById('stopBtn').style.display = '';
+      interval = setInterval(updateVitals, 2200);
+    }
+
+    function stopMonitor() {
+      clearInterval(interval);
+      document.getElementById('startBtn').style.display = '';
+      document.getElementById('stopBtn').style.display = 'none';
+    }
+
+    function updateVitals() {
+      const hr = rand(58, 125);
+      const br = rand(11, 30);
+      const stress = Math.min(100, (hr > 100 ? 40 : 0) + (hr > 110 ? 20 : 0) + (br > 22 ? 30 : 0));
+
+      document.getElementById('hr').textContent = hr;
+      document.getElementById('br').textContent = br;
+      document.getElementById('stress').textContent = stress;
+
+      // Progress bar
+      const bar = document.getElementById('stressBar');
+      bar.style.width = stress + '%';
+      bar.className = 'progress-fill ' + (stress >= 80 ? 'danger' : stress >= 50 ? 'warn' : 'ok');
+
+      // Badge
+      const badge = document.getElementById('stressBadge');
+      if (stress >= 80) {
+        badge.className = 'badge badge-red';
+        badge.innerHTML = '<span class="dot"></span> Critical';
+        triggerHealthSOS();
+      } else if (stress >= 50) {
+        badge.className = 'badge badge-amber';
+        badge.innerHTML = '<span class="dot"></span> Elevated';
+      } else {
+        badge.className = 'badge badge-green';
+        badge.innerHTML = '<span class="dot"></span> Stable';
+      }
+
+      // Log
+      const box = document.getElementById('logBox');
+      const entry = document.createElement('div');
+      entry.className = 'log-entry' + (stress >= 80 ? ' danger' : stress >= 50 ? ' warn' : ' ok');
+      entry.innerHTML = `
+        <div style="display:flex; justify-content:space-between;">
+          <span style="font-size:0.85rem; font-weight:500;">HR: ${hr} bpm &nbsp;·&nbsp; BR: ${br}/min &nbsp;·&nbsp; Stress: ${stress}</span>
+          <span style="font-size:0.75rem; color:var(--text-3);">${new Date().toLocaleTimeString()}</span>
+        </div>`;
+      box.insertBefore(entry, box.firstChild);
+      while (box.children.length > 10) box.removeChild(box.lastChild);
+    }
+
+    function triggerHealthSOS() {
+      if (navigator.vibrate) navigator.vibrate([300, 200, 300]);
+      const contacts = JSON.parse(localStorage.getItem('contacts')) || [];
+      contacts.forEach(c => window.open(`sms:${c.phone}?body=🚨 Aegis Health Alert: Critical stress detected.`));
+    }
+
+    function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+  </script>
+  <script src="aegis.js" defer></script>
+</body>
+</html>

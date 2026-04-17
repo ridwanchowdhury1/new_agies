@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+    <meta name="theme-color" content="#050914">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aegis — Settings</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    .settings-section { margin-bottom:20px; }
+    .setting-row { display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--border); }
+    .setting-row:last-child { border-bottom:none; }
+    .setting-left { display:flex;align-items:center;gap:12px; }
+    .setting-icon { width:36px;height:36px;border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;font-size:.85rem;background:var(--cyan-dim);color:var(--cyan); }
+    .setting-name { font-size:.88rem;font-weight:500; }
+    .setting-desc { font-size:.75rem;color:var(--text-3);margin-top:1px; }
+    .form-label { font-size:.78rem;color:var(--text-3);display:block;margin-bottom:7px;text-transform:uppercase;letter-spacing:.05em; }
+    .form-group { margin-bottom:14px; }
+    .danger-zone { border:1px solid rgba(255,51,85,.2);border-radius:var(--radius);padding:18px;margin-top:8px; }
+    .danger-zone .section-label { color:var(--red); }
+  </style>
+  </head>
+<body>
+  <nav class="navbar">
+    <div class="logo"><i class="fa-solid fa-shield-halved"></i> Aegis</div>
+    <a href="dashboard.html" class="btn-nav"><i class="fa-solid fa-chevron-left"></i> Dashboard</a>
+  </nav>
+  <div class="page-header">
+    <h1><i class="fa-solid fa-gear" style="color:var(--cyan)"></i> Settings</h1>
+    <p>System configuration and account preferences.</p>
+  </div>
+  <div class="container">
+
+    <!-- Profile quick-edit -->
+    <div class="card settings-section">
+      <div class="section-label">Identity Profile</div>
+      <div class="form-group">
+        <label class="form-label">Full Name</label>
+        <input id="name" placeholder="Your full name">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Phone Number</label>
+        <input id="phone" type="tel" placeholder="+1 234 567 890">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input id="email" type="email" placeholder="you@example.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Blood Group</label>
+        <input id="blood" placeholder="e.g. O+, A-, AB+">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Emergency Contact Number</label>
+        <input id="emergency" type="tel" placeholder="Backup phone number">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Home Address</label>
+        <textarea id="address" placeholder="Street, City, Country"></textarea>
+      </div>
+      <button class="btn btn-primary" onclick="saveProfile()"><i class="fa-solid fa-floppy-disk"></i> Save Profile</button>
+    </div>
+
+    <!-- Toggles -->
+    <div class="card settings-section">
+      <div class="section-label">Notification & Behaviour</div>
+      <div class="setting-row">
+        <div class="setting-left">
+          <div class="setting-icon"><i class="fa-solid fa-bell"></i></div>
+          <div><div class="setting-name">Vibration Alerts</div><div class="setting-desc">Vibrate on SOS and warnings</div></div>
+        </div>
+        <button class="toggle on" id="tog-vib" onclick="togSetting('vib')"></button>
+      </div>
+      <div class="setting-row">
+        <div class="setting-left">
+          <div class="setting-icon"><i class="fa-solid fa-volume-high"></i></div>
+          <div><div class="setting-name">Audio Alerts</div><div class="setting-desc">Play siren during SOS</div></div>
+        </div>
+        <button class="toggle on" id="tog-audio" onclick="togSetting('audio')"></button>
+      </div>
+      <div class="setting-row">
+        <div class="setting-left">
+          <div class="setting-icon"><i class="fa-solid fa-location-dot"></i></div>
+          <div><div class="setting-name">Auto-Location in SOS</div><div class="setting-desc">Attach GPS to all alerts</div></div>
+        </div>
+        <button class="toggle on" id="tog-gps" onclick="togSetting('gps')"></button>
+      </div>
+      <div class="setting-row">
+        <div class="setting-left">
+          <div class="setting-icon"><i class="fa-solid fa-robot"></i></div>
+          <div><div class="setting-name">AI Background Monitoring</div><div class="setting-desc">Continuous threat analysis</div></div>
+        </div>
+        <button class="toggle" id="tog-ai" onclick="togSetting('ai')"></button>
+      </div>
+    </div>
+
+    <!-- Danger zone -->
+    <div class="danger-zone">
+      <div class="section-label">Danger Zone</div>
+      <p style="font-size:.85rem;margin-bottom:16px;">These actions are permanent and cannot be undone.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn btn-ghost" style="color:var(--red);border-color:rgba(255,51,85,.2);" onclick="clearAllData()">
+          <i class="fa-solid fa-trash"></i> Clear All Data
+        </button>
+        <button class="btn btn-ghost" style="color:var(--red);border-color:rgba(255,51,85,.2);" onclick="logout()">
+          <i class="fa-solid fa-right-from-bracket"></i> Logout
+        </button>
+      </div>
+    </div>
+
+  </div>
+  <script>
+    const toggleState = { vib:true, audio:true, gps:true, ai:false };
+
+    function togSetting(id) {
+      toggleState[id] = !toggleState[id];
+      const btn = document.getElementById('tog-' + id);
+      btn.className = 'toggle ' + (toggleState[id] ? 'on' : '');
+      localStorage.setItem('aegisSettings', JSON.stringify(toggleState));
+    }
+
+    function saveProfile() {
+      const p = {
+        name:document.getElementById('name').value,
+        phone:document.getElementById('phone').value,
+        email:document.getElementById('email').value,
+        blood:document.getElementById('blood').value,
+        emergency:document.getElementById('emergency').value,
+        address:document.getElementById('address').value,
+      };
+      localStorage.setItem('aegisProfile', JSON.stringify(p));
+      showToast('Profile saved ✓');
+    }
+
+    function clearAllData() {
+      if (!confirm('This will delete ALL Aegis data including contacts, profile, and logs. Continue?')) return;
+      localStorage.clear();
+      showToast('All data cleared.');
+    }
+
+    function logout() {
+      localStorage.removeItem('aegisUser');
+      window.location.href = 'login.html';
+    }
+
+    function showToast(msg) {
+      const t = document.createElement('div');
+      t.textContent = msg;
+      Object.assign(t.style, { position:'fixed',bottom:'24px',left:'50%',transform:'translateX(-50%)',background:'var(--green)',color:'#050914',padding:'10px 22px',borderRadius:'8px',fontSize:'.85rem',fontWeight:'600',zIndex:9999 });
+      document.body.appendChild(t);
+      setTimeout(() => t.remove(), 2500);
+    }
+
+    // Load saved
+    window.onload = () => {
+      const s = JSON.parse(localStorage.getItem('aegisSettings'));
+      if (s) Object.assign(toggleState, s);
+      Object.keys(toggleState).forEach(id => {
+        const btn = document.getElementById('tog-' + id);
+        if (btn) btn.className = 'toggle ' + (toggleState[id] ? 'on' : '');
+      });
+
+      const p = JSON.parse(localStorage.getItem('aegisProfile'));
+      if (p) {
+        ['name','phone','email','blood','emergency','address'].forEach(k => {
+          const el = document.getElementById(k);
+          if (el && p[k]) el.value = p[k];
+        });
+      }
+    };
+  </script>
+  <script src="aegis.js" defer></script>
+</body>
+</html>

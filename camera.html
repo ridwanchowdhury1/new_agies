@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+    <meta name="theme-color" content="#050914">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aegis — Live Camera</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    .cam-wrap { position:relative; background:var(--bg-1); border-radius:var(--radius-lg); overflow:hidden; border:1px solid var(--border); margin-bottom:16px; }
+    video { width:100%; display:block; max-height:65vh; object-fit:cover; }
+    .cam-overlay { position:absolute; top:12px; left:12px; }
+    .rec-dot { display:inline-flex; align-items:center; gap:6px; background:rgba(0,0,0,.55); backdrop-filter:blur(8px); padding:5px 12px; border-radius:99px; font-size:.75rem; font-weight:600; color:white; }
+    .rec-dot .dot { width:8px;height:8px;background:var(--red);border-radius:50%;animation:pulse-dot 1s infinite; }
+    canvas { display:none; }
+    .cam-controls { display:flex; gap:10px; flex-wrap:wrap; }
+  </style>
+  </head>
+<body>
+  <nav class="navbar">
+    <div class="logo"><i class="fa-solid fa-shield-halved"></i> Aegis</div>
+    <a href="dashboard.html" class="btn-nav"><i class="fa-solid fa-chevron-left"></i> Dashboard</a>
+  </nav>
+  <div class="page-header">
+    <h1><i class="fa-solid fa-video" style="color:var(--cyan)"></i> Live Camera</h1>
+    <p>Emergency recording with snapshot capture and download.</p>
+  </div>
+  <div class="container">
+    <div class="cam-wrap">
+      <video id="video" autoplay playsinline muted></video>
+      <canvas id="canvas"></canvas>
+      <div class="cam-overlay" id="recBadge" style="display:none;">
+        <div class="rec-dot"><span class="dot"></span> LIVE</div>
+      </div>
+    </div>
+
+    <div id="status" class="badge badge-cyan" style="margin-bottom:16px;"><span class="dot"></span> Idle</div>
+
+    <div class="cam-controls">
+      <button class="btn btn-primary" onclick="startCam()"><i class="fa-solid fa-play"></i> Start Camera</button>
+      <button class="btn btn-ghost" onclick="stopCam()"><i class="fa-solid fa-stop"></i> Stop</button>
+      <button class="btn btn-success" onclick="takePhoto()"><i class="fa-solid fa-camera"></i> Snapshot</button>
+      <a id="dl" download="aegis-capture.png" class="btn btn-ghost" style="display:none;"><i class="fa-solid fa-download"></i> Download</a>
+    </div>
+  </div>
+  <script>
+    let stream;
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+
+    async function startCam() {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video:true, audio:false });
+        video.srcObject = stream;
+        document.getElementById('recBadge').style.display = '';
+        setStatus('Camera Active', 'green');
+      } catch(e) {
+        setStatus('Camera access denied', 'red');
+      }
+    }
+
+    function stopCam() {
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      video.srcObject = null;
+      document.getElementById('recBadge').style.display = 'none';
+      setStatus('Stopped', 'cyan');
+    }
+
+    function takePhoto() {
+      if (!stream) { setStatus('Start camera first', 'red'); return; }
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext('2d').drawImage(video, 0, 0);
+      const dl = document.getElementById('dl');
+      dl.href = canvas.toDataURL('image/png');
+      dl.style.display = '';
+      setStatus('Snapshot ready — click Download', 'green');
+    }
+
+    function setStatus(txt, color) {
+      const el = document.getElementById('status');
+      el.innerHTML = `<span class="dot"></span> ${txt}`;
+      el.className = 'badge badge-' + color;
+    }
+  </script>
+  <script src="aegis.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+    <meta name="theme-color" content="#050914">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aegis — Trusted Contacts</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  </head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo"><i class="fa-solid fa-shield-halved"></i> Aegis</div>
+    <a href="dashboard.html" class="btn-nav"><i class="fa-solid fa-chevron-left"></i> Dashboard</a>
+  </nav>
+
+  <div class="page-header">
+    <h1><i class="fa-solid fa-user-shield" style="color:var(--cyan)"></i> Trusted Contacts</h1>
+    <p>People who receive your SOS alerts instantly.</p>
+  </div>
+
+  <div class="container">
+
+    <div class="card" style="margin-bottom:20px;">
+      <div class="section-label">Add New Contact</div>
+      <div class="input-group" style="margin-bottom:12px;">
+        <i class="fa-solid fa-user"></i>
+        <input type="text" id="name" placeholder="Full name">
+      </div>
+      <div class="input-group" style="margin-bottom:16px;">
+        <i class="fa-solid fa-phone"></i>
+        <input type="tel" id="phone" placeholder="Phone number">
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="addContact()">
+          <i class="fa-solid fa-plus"></i> Add Contact
+        </button>
+        <button class="btn btn-danger" onclick="sendTestSOS()">
+          <i class="fa-solid fa-bell"></i> Test SOS
+        </button>
+      </div>
+    </div>
+
+    <div class="section-label">Contact List (<span id="count">0</span>)</div>
+    <div id="list"></div>
+
+  </div>
+
+  <style>
+    .contact-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      animation: slide-in 0.25s ease;
+    }
+
+    .contact-info { display: flex; align-items: center; gap: 14px; }
+
+    .contact-avatar {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      background: var(--cyan-dim);
+      border: 1px solid rgba(0,229,255,0.2);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--cyan); font-family: var(--font-display); font-size: 1rem; font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .contact-name { font-weight: 500; font-size: 0.9rem; }
+    .contact-phone { font-size: 0.8rem; color: var(--text-3); margin-top: 2px; }
+
+    .btn-remove {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-3);
+      border-radius: var(--radius-sm);
+      padding: 7px 12px;
+      cursor: pointer;
+      font-size: 0.78rem;
+      transition: var(--transition);
+      flex-shrink: 0;
+    }
+
+    .btn-remove:hover { background: var(--red-dim); border-color: rgba(255,51,85,0.3); color: var(--red); }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-3);
+      font-size: 0.88rem;
+    }
+
+    .empty-state i { font-size: 2rem; margin-bottom: 12px; display: block; opacity: 0.3; }
+  </style>
+
+  <script>
+    function getContacts() { return JSON.parse(localStorage.getItem('contacts')) || []; }
+    function saveContacts(c) { localStorage.setItem('contacts', JSON.stringify(c)); }
+
+    function addContact() {
+      const name = document.getElementById('name').value.trim();
+      const phone = document.getElementById('phone').value.trim();
+      if (!name || !phone) return alert('Please fill in both fields.');
+      const contacts = getContacts();
+      contacts.push({ name, phone });
+      saveContacts(contacts);
+      document.getElementById('name').value = '';
+      document.getElementById('phone').value = '';
+      renderContacts();
+    }
+
+    function removeContact(i) {
+      const contacts = getContacts();
+      contacts.splice(i, 1);
+      saveContacts(contacts);
+      renderContacts();
+    }
+
+    function renderContacts() {
+      const contacts = getContacts();
+      const list = document.getElementById('list');
+      document.getElementById('count').textContent = contacts.length;
+
+      if (contacts.length === 0) {
+        list.innerHTML = '<div class="empty-state"><i class="fa-solid fa-user-slash"></i>No trusted contacts added yet.<br>Add contacts above to receive your SOS alerts.</div>';
+        return;
+      }
+
+      list.innerHTML = contacts.map((c, i) => `
+        <div class="contact-card">
+          <div class="contact-info">
+            <div class="contact-avatar">${c.name[0].toUpperCase()}</div>
+            <div>
+              <div class="contact-name">${c.name}</div>
+              <div class="contact-phone"><i class="fa-solid fa-phone" style="font-size:0.7rem"></i> ${c.phone}</div>
+            </div>
+          </div>
+          <button class="btn-remove" onclick="removeContact(${i})"><i class="fa-solid fa-trash"></i> Remove</button>
+        </div>`).join('');
+    }
+
+    function sendTestSOS() {
+      const contacts = getContacts();
+      if (!contacts.length) return alert('No contacts to alert.');
+      navigator.geolocation.getCurrentPosition(pos => {
+        const link = `https://www.google.com/maps?q=${pos.coords.latitude},${pos.coords.longitude}`;
+        contacts.forEach(c => window.open(`sms:${c.phone}?body=🧪 TEST SOS from Aegis. Location: ${link}`));
+        alert(`Test SOS sent to ${contacts.length} contact${contacts.length > 1 ? 's' : ''}.`);
+      }, () => alert('Location access needed for test SOS.'));
+    }
+
+    renderContacts();
+  </script>
+  <script src="aegis.js" defer></script>
+</body>
+</html>

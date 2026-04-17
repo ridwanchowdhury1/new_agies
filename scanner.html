@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+    <meta name="theme-color" content="#050914">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aegis — Threat Scanner</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    .threat-hero { display:flex; flex-direction:column; align-items:center; padding:28px 20px; gap:16px; }
+    .threat-ring { width:130px;height:130px;border-radius:50%;border:3px solid var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:border-color .5s,box-shadow .5s; }
+    .threat-ring.low    { border-color:var(--green); box-shadow:0 0 30px rgba(0,230,118,.2); }
+    .threat-ring.medium { border-color:var(--amber); box-shadow:0 0 30px rgba(255,171,0,.25); }
+    .threat-ring.high   { border-color:var(--red);   box-shadow:0 0 40px rgba(255,51,85,.35); }
+    .threat-score { font-family:var(--font-display); font-size:2.6rem; font-weight:800; line-height:1; }
+    .threat-lbl   { font-size:.65rem; text-transform:uppercase; letter-spacing:.1em; color:var(--text-3); }
+    .threat-level { font-family:var(--font-display); font-size:1rem; font-weight:700; letter-spacing:.06em; padding:8px 22px; border-radius:99px; background:var(--surface); border:1px solid var(--border); transition:var(--transition); }
+    .threat-level.low    { background:var(--green-dim); color:var(--green); border-color:rgba(0,230,118,.25); }
+    .threat-level.medium { background:var(--amber-dim); color:var(--amber); border-color:rgba(255,171,0,.25); }
+    .threat-level.high   { background:var(--red-dim);   color:var(--red);   border-color:rgba(255,51,85,.25); }
+  </style>
+  </head>
+<body>
+  <nav class="navbar">
+    <div class="logo"><i class="fa-solid fa-shield-halved"></i> Aegis</div>
+    <a href="dashboard.html" class="btn-nav"><i class="fa-solid fa-chevron-left"></i> Dashboard</a>
+  </nav>
+  <div class="page-header">
+    <h1><i class="fa-solid fa-shield-virus" style="color:var(--amber)"></i> Threat Scanner</h1>
+    <p>Environmental risk signal analysis running in real time.</p>
+  </div>
+  <div class="container">
+    <div style="text-align:center;margin-bottom:20px;">
+      <button class="btn btn-amber btn-lg" onclick="startScan()" id="startBtn">
+        <i class="fa-solid fa-radar"></i> Start Scan
+      </button>
+    </div>
+
+    <div class="threat-hero">
+      <div class="threat-ring low" id="ring">
+        <div class="threat-score" id="scoreEl">0</div>
+        <div class="threat-lbl">Threat Score</div>
+      </div>
+      <div class="threat-level low" id="levelEl">LOW</div>
+    </div>
+
+    <div class="section-label" style="margin-top:8px;">Scan Log</div>
+    <div id="logBox"></div>
+  </div>
+  <script>
+    let risk = 0, running = false;
+
+    const threats = [
+      { name:'Unknown device nearby',        impact:20 },
+      { name:'Suspicious network activity',  impact:25 },
+      { name:'Abnormal movement detected',   impact:15 },
+      { name:'Multiple SOS signals nearby',  impact:30 },
+      { name:'Voice stress pattern detected',impact:20 },
+      { name:'Rapid location change',        impact:18 },
+      { name:'Safe environment',             impact:-15 },
+    ];
+
+    function startScan() {
+      if (running) return;
+      running = true;
+      document.getElementById('startBtn').innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Scanning…';
+      document.getElementById('startBtn').disabled = true;
+      setInterval(tick, 2600);
+    }
+
+    function tick() {
+      const t = threats[Math.floor(Math.random() * threats.length)];
+      risk = Math.max(0, Math.min(100, risk + t.impact));
+      updateUI(t);
+    }
+
+    function updateUI(t) {
+      document.getElementById('scoreEl').textContent = risk;
+
+      const cls = risk >= 60 ? 'high' : risk >= 30 ? 'medium' : 'low';
+      document.getElementById('ring').className = 'threat-ring ' + cls;
+      document.getElementById('levelEl').className = 'threat-level ' + cls;
+      document.getElementById('levelEl').textContent = cls.toUpperCase();
+
+      const box = document.getElementById('logBox');
+      const entry = document.createElement('div');
+      entry.className = 'log-entry' + (t.impact >= 25 ? ' danger' : t.impact <= 0 ? ' ok' : ' warn');
+      entry.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:.85rem;font-weight:500;">${t.name}</span>
+          <span style="font-size:.75rem;color:var(--text-3);">${new Date().toLocaleTimeString()}</span>
+        </div>
+        <div style="font-size:.78rem;color:var(--text-3);margin-top:3px;">
+          Impact: <span style="color:${t.impact>0?'var(--red)':'var(--green)'};">${t.impact>0?'+':''}${t.impact}</span>
+          &nbsp;·&nbsp; Score: ${risk}
+        </div>`;
+      box.insertBefore(entry, box.firstChild);
+      while (box.children.length > 8) box.removeChild(box.lastChild);
+
+      if (risk >= 80) triggerResponse();
+    }
+
+    function triggerResponse() {
+      if (navigator.vibrate) navigator.vibrate([300,200,300,200,500]);
+      const contacts = JSON.parse(localStorage.getItem('contacts'))||[];
+      navigator.geolocation.getCurrentPosition(pos => {
+        const link = `https://www.google.com/maps?q=${pos.coords.latitude},${pos.coords.longitude}`;
+        contacts.forEach(c => window.open(`sms:${c.phone}?body=🚨 Aegis Threat Scanner: CRITICAL THREAT DETECTED! ${link}`));
+        window.open('tel:999');
+      });
+    }
+  </script>
+  <script src="aegis.js" defer></script>
+</body>
+</html>

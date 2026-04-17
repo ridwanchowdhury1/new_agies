@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+    <meta name="theme-color" content="#050914">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aegis — Satellite Mode</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <style>
+    #map { height:calc(100vh - 56px - 72px); filter:contrast(1.2) brightness(.85) saturate(1.4); }
+    .map-panel { height:72px; background:var(--bg-1); border-top:1px solid var(--border); display:flex; align-items:center; gap:10px; padding:0 16px; flex-wrap:wrap; }
+    #satStatus { font-size:.82rem; color:var(--text-3); margin-left:auto; }
+    .sat-badge { display:inline-flex; align-items:center; gap:6px; padding:5px 12px; background:rgba(0,229,255,.08); border:1px solid rgba(0,229,255,.2); border-radius:99px; color:var(--cyan); font-size:.75rem; font-weight:600; letter-spacing:.04em; }
+  </style>
+  </head>
+<body style="padding:0;overflow:hidden;">
+  <nav class="navbar" style="position:relative;">
+    <div class="logo"><i class="fa-solid fa-shield-halved"></i> Aegis</div>
+    <div class="sat-badge"><span class="dot" style="width:6px;height:6px;background:var(--cyan);border-radius:50%;animation:pulse-dot 1.5s infinite;"></span> SATELLITE MODE</div>
+    <a href="dashboard.html" class="btn-nav"><i class="fa-solid fa-chevron-left"></i> Back</a>
+  </nav>
+  <div id="map"></div>
+  <div class="map-panel">
+    <button class="btn btn-primary" onclick="enableSat()"><i class="fa-solid fa-satellite"></i> Activate</button>
+    <button class="btn btn-success" onclick="startLive()"><i class="fa-solid fa-play"></i> Live Track</button>
+    <button class="btn btn-ghost" onclick="stopLive()"><i class="fa-solid fa-stop"></i> Stop</button>
+    <span id="satStatus">Standby</span>
+  </div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    let map, marker, watchId;
+
+    function initMap(lat=23.8103,lng=90.4125) {
+      map = L.map('map').setView([lat,lng],18);
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{
+        attribution:'Aegis Satellite Feed'
+      }).addTo(map);
+      marker = L.marker([lat,lng]).addTo(map).bindPopup('📡 Target Location').openPopup();
+    }
+
+    function enableSat() {
+      if (!map) initMap();
+      map.setZoom(19);
+      document.getElementById('satStatus').textContent = 'Satellite Mode Active 🛰️';
+    }
+
+    function startLive() {
+      watchId = navigator.geolocation.watchPosition(pos => {
+        const {latitude:lat,longitude:lng} = pos.coords;
+        if (!map) initMap(lat,lng); else { map.setView([lat,lng],19); marker.setLatLng([lat,lng]); }
+        document.getElementById('satStatus').textContent = `📡 ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      }, err => document.getElementById('satStatus').textContent = 'Tracking error: ' + err.message, { enableHighAccuracy:true });
+    }
+
+    function stopLive() {
+      if (watchId) navigator.geolocation.clearWatch(watchId);
+      document.getElementById('satStatus').textContent = 'Standby';
+    }
+
+    window.onload = () => initMap();
+  </script>
+  <script src="aegis.js" defer></script>
+</body>
+</html>

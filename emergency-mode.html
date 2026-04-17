@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+    <meta name="theme-color" content="#050914">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aegis — Emergency Mode</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    body { min-height: 100vh; }
+
+    .em-core {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+      gap: 24px;
+    }
+
+    .em-status {
+      font-family: var(--font-display);
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      padding: 8px 20px;
+      border-radius: 99px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-3);
+      transition: var(--transition);
+    }
+
+    .em-status.armed {
+      background: var(--red-dim);
+      border-color: rgba(255,51,85,0.3);
+      color: var(--red);
+    }
+
+    .countdown-ring {
+      position: relative;
+      width: 140px; height: 140px;
+    }
+
+    .c-svg { width: 140px; height: 140px; transform: rotate(-90deg); }
+    .c-bg { fill: none; stroke: var(--bg-3); stroke-width: 6; }
+    .c-fill { fill: none; stroke: var(--red); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 346; stroke-dashoffset: 0; transition: stroke-dashoffset 1s linear; }
+
+    .c-center {
+      position: absolute;
+      inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-display); font-size: 2.4rem; font-weight: 800;
+    }
+
+    .em-btns { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+
+    .log-panel {
+      width: 100%; max-width: 480px;
+      background: var(--bg-1);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      height: 200px;
+      overflow-y: auto;
+      font-size: 0.82rem;
+      color: var(--text-2);
+    }
+
+    .log-panel .log-line {
+      padding: 5px 0;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: 10px;
+    }
+
+    .log-panel .log-line:last-child { border-bottom: none; }
+    .log-panel .ts { color: var(--text-3); flex-shrink: 0; }
+  </style>
+  </head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo"><i class="fa-solid fa-shield-halved"></i> Aegis</div>
+    <a href="dashboard.html" class="btn-nav"><i class="fa-solid fa-chevron-left"></i> Dashboard</a>
+  </nav>
+
+  <div class="page-header">
+    <h1 style="color:var(--red)"><i class="fa-solid fa-shield-halved"></i> Emergency Mode</h1>
+    <p>Full lockdown with automatic broadcast, location sharing, and audible alarm.</p>
+  </div>
+
+  <div class="em-core">
+    <div class="em-status" id="emStatus">Standby</div>
+
+    <div class="countdown-ring">
+      <svg class="c-svg" viewBox="0 0 140 140">
+        <circle class="c-bg" cx="70" cy="70" r="55"/>
+        <circle class="c-fill" cx="70" cy="70" r="55" id="cRing"/>
+      </svg>
+      <div class="c-center" id="countNum">—</div>
+    </div>
+
+    <div class="em-btns">
+      <button class="btn btn-danger btn-xl" onclick="startSOS()" id="activateBtn">
+        <i class="fa-solid fa-radiation"></i> Activate Emergency
+      </button>
+      <button class="btn btn-ghost btn-xl" onclick="cancelSOS()">
+        <i class="fa-solid fa-xmark"></i> Cancel
+      </button>
+    </div>
+
+    <div class="log-panel" id="logPanel">
+      <div class="log-line"><span class="ts">--:--:--</span><span>System standby. Ready for activation.</span></div>
+    </div>
+  </div>
+
+  <script>
+    let active = false, countdown, audioCtx;
+
+    function log(msg) {
+      const panel = document.getElementById('logPanel');
+      const div = document.createElement('div');
+      div.className = 'log-line';
+      div.innerHTML = `<span class="ts">${new Date().toLocaleTimeString()}</span><span>${msg}</span>`;
+      panel.insertBefore(div, panel.firstChild);
+    }
+
+    function startSOS() {
+      if (active) return;
+      active = true;
+      let time = 5;
+
+      document.getElementById('emStatus').className = 'em-status armed';
+      document.getElementById('emStatus').textContent = 'ACTIVATING…';
+      document.getElementById('activateBtn').disabled = true;
+
+      log('Emergency sequence initiated. Activating in 5 seconds…');
+      document.getElementById('countNum').textContent = time;
+
+      countdown = setInterval(() => {
+        time--;
+        document.getElementById('countNum').textContent = time;
+
+        const ring = document.getElementById('cRing');
+        ring.style.strokeDashoffset = 346 * (time / 5);
+
+        if (time <= 0) {
+          clearInterval(countdown);
+          activate();
+        }
+      }, 1000);
+    }
+
+    function activate() {
+      document.getElementById('emStatus').textContent = 'EMERGENCY ACTIVE';
+      document.getElementById('countNum').textContent = '!';
+      log('Emergency mode ACTIVE — all systems online.');
+      startSiren();
+      getLocation();
+      log('Broadcasting to Guardian Network…');
+    }
+
+    function getLocation() {
+      if (!navigator.geolocation) return;
+      navigator.geolocation.getCurrentPosition(pos => {
+        const link = `https://www.google.com/maps?q=${pos.coords.latitude},${pos.coords.longitude}`;
+        log(`Location locked: ${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`);
+        log('Sending location to emergency contacts…');
+        const contacts = JSON.parse(localStorage.getItem('contacts')) || [];
+        contacts.forEach(c => window.open(`sms:${c.phone}?body=🚨 EMERGENCY MODE ACTIVATED! Location: ${link}`));
+      });
+    }
+
+    function startSiren() {
+      try {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.value = 680;
+        gain.gain.value = 0.15;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        setInterval(() => { osc.frequency.value = osc.frequency.value === 680 ? 920 : 680; }, 350);
+        log('Audible alarm activated.');
+      } catch(e) {}
+    }
+
+    function cancelSOS() {
+      active = false;
+      if (countdown) clearInterval(countdown);
+      if (audioCtx) { try { audioCtx.close(); } catch(e) {} }
+      document.getElementById('emStatus').className = 'em-status';
+      document.getElementById('emStatus').textContent = 'Standby';
+      document.getElementById('countNum').textContent = '—';
+      document.getElementById('cRing').style.strokeDashoffset = 0;
+      document.getElementById('activateBtn').disabled = false;
+      log('Emergency cancelled. System reset.');
+    }
+  </script>
+  <script src="aegis.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+    <meta name="theme-color" content="#050914">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aegis — Voice SOS</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    .voice-core { display:flex; flex-direction:column; align-items:center; padding:60px 20px; gap:28px; }
+    .mic-ring { width:160px; height:160px; border-radius:50%; background:var(--surface); border:2px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:3rem; color:var(--text-3); transition:var(--transition); }
+    .mic-ring.listening { background:var(--red-dim); border-color:rgba(255,51,85,0.4); color:var(--red); animation:sos-ring 1.8s ease-out infinite; }
+    #status { font-family:var(--font-display); font-size:1rem; font-weight:600; color:var(--text-3); }
+    #status.listening { color:var(--red); }
+  </style>
+  </head>
+<body>
+  <nav class="navbar">
+    <div class="logo"><i class="fa-solid fa-shield-halved"></i> Aegis</div>
+    <a href="dashboard.html" class="btn-nav"><i class="fa-solid fa-chevron-left"></i> Dashboard</a>
+  </nav>
+  <div class="page-header">
+    <h1><i class="fa-solid fa-microphone" style="color:var(--cyan)"></i> Voice SOS</h1>
+    <p>Say "help", "SOS", "save me" or "emergency" to trigger an alert hands-free.</p>
+  </div>
+  <div class="voice-core">
+    <div class="mic-ring" id="micRing"><i class="fa-solid fa-microphone"></i></div>
+    <div id="status">Idle — press Start to listen</div>
+    <div style="display:flex;gap:12px;">
+      <button class="btn btn-primary btn-lg" id="start">
+        <i class="fa-solid fa-play"></i> Start Listening
+      </button>
+      <button class="btn btn-ghost btn-lg" id="stop">
+        <i class="fa-solid fa-stop"></i> Stop
+      </button>
+    </div>
+  </div>
+  <script src="voice.js"></script>
+  <script>
+    document.getElementById('start').addEventListener('click', () => {
+      document.getElementById('micRing').classList.add('listening');
+      document.getElementById('status').className = 'listening';
+    });
+    document.getElementById('stop').addEventListener('click', () => {
+      document.getElementById('micRing').classList.remove('listening');
+      document.getElementById('status').className = '';
+    });
+  </script>
+  <script src="aegis.js" defer></script>
+</body>
+</html>
